@@ -16,7 +16,7 @@
         <div class="container">
 
             <!-- Logo and Brand -->
-            <a class="navbar-brand d-flex align-items-center gap-2 text-white text-decoration-none" href="index.php">
+            <a class="navbar-brand d-flex align-items-center gap-2 text-white text-decoration-none" href="landingPage.php">
                 <div class="logo-box">
                     <i class="bi bi-flag-fill text"></i>
                 </div>

@@ -1,3 +1,24 @@
+<?php
+
+session_start();
+
+if (isset($_SESSION['userID'])) {
+    header('Location: dashboardPage.php');
+    exit();
+}
+
+$error = $_SESSION['error'] ?? '';
+unset($_SESSION['error']);
+
+$oldEmail = $_SESSION['oldEmail'] ?? '';
+unset($_SESSION['oldEmail']);
+
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,15 +54,24 @@
                 Ready to solve more challenges today?
             </p>
 
+            <!-- ERROR MESSAGE -->
+            <?php if ($error !== ''): ?>
+                <div class='auth-error' role="alert">
+                    <i class='bi bi-exclamation-triangle-fill me-1'></i>
+                    <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            <?php endif; ?>
+
             <!-- Login Form -->
             <form id="login-form" action="./actions/doLogin.php" method="POST">
+                <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8') ?>">
                 
                 <!-- EMAIL -->
                 <div class="form-group">
                     <label for="login-email">
                         Email
                     </label>
-                    <input type="email" id="login-email" name="login-email" placeholder="user@example.com" autocomplete="email" required>
+                    <input type="email" id="login-email" name="email" value="<?= htmlspecialchars($oldEmail, ENT_QUOTES, 'UTF-8') ?>" placeholder="user@example.com" maxlength="254" autocomplete="email" required>
                 </div>
 
                 <!-- PASSWORD -->
@@ -56,7 +86,7 @@
                         </a>
                     </div>
                     
-                    <input type="password" id="login-password" name="login-password" placeholder="********" autocomplete="current-password" required>
+                    <input type="password" id="login-password" name="password" placeholder="********" autocomplete="current-password" required>
                     
                 </div>
 
