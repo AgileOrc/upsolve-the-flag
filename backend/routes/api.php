@@ -10,3 +10,6 @@ use App\Middleware\Cors;
 $router->use(new Cors());
 
 $router->post('/api/register', [AthnController::class, 'register']);
+=======
+$router->post('/api/register', [AthnController::class, 'register']);
+
