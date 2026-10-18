@@ -49,7 +49,7 @@ if ($email === '' || $password === '') {
     backToLogin('Email and Password are required.', $email);
 }
 if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    backToLogin('Invalid email or password', $email);
+    backToLogin('Wrong email or password combinations', $email);
 }
 
 #SEND TO BACKEND
@@ -64,7 +64,6 @@ curl_setopt_array($curlHandler, [
 
 $body = curl_exec($curlHandler);
 $status = (int) curl_getinfo($curlHandler, CURLINFO_HTTP_CODE);
-curl_close($curlHandler);
 
 if ($body === false) {
     backToLogin('Cannot reach the server. Please try again later.', $email);
@@ -86,8 +85,8 @@ if ($status !== 200 || !is_array($data)) {
     $message = 'Something went wrong. Please try again.';
 
     if (is_array($data)) {
-        if(!empty($data['field'])) {
-            $message = implode(' | ', (array) $data['field']);
+        if(!empty($data['fields'])) {
+            $message = implode(' | ', (array) $data['fields']);
         }
         elseif(!empty($data['error'])) {
             $message = (string) $data['error'];

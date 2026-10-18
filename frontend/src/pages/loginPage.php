@@ -10,6 +10,9 @@ if (isset($_SESSION['userID'])) {
 $error = $_SESSION['error'] ?? '';
 unset($_SESSION['error']);
 
+$success = $_SESSION['success'] ?? '';
+unset($_SESSION['success']);
+
 $oldEmail = $_SESSION['oldEmail'] ?? '';
 unset($_SESSION['oldEmail']);
 
@@ -59,6 +62,13 @@ if (empty($_SESSION['csrf'])) {
                 <div class='auth-error' role="alert">
                     <i class='bi bi-exclamation-triangle-fill me-1'></i>
                     <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($success !== ''): ?>
+                <div class="auth-success" role="status">
+                    <i class="bi bi-check-circle-full me-1"></i>
+                    <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
                 </div>
             <?php endif; ?>
 

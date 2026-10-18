@@ -31,7 +31,7 @@
             <div class="ms-auto d-flex align-items-center gap-2">
                 <a href="loginPage.php" class="btn-signin">Sign In</a>
                 <br>
-                <a href="register.php" class="btn-register text-decoration-none">Sign Up</a>
+                <a href="registerPage.php" class="btn-register text-decoration-none">Sign Up</a>
             </div>
         </div>
     </nav>
