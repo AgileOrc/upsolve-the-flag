@@ -482,6 +482,10 @@ body {
     border:  1px solid rgba(239, 68, 68, 0.5);
     color: #FCA5A5;
     font-size: 14px;
+    white-space: pre-line;
+}
+.auth-error[hidden] {
+    display: none;
 }
 .auth-success {
     display: flex;
