@@ -20,23 +20,23 @@ final class AthnController {
 
         // validation
         if ($username === null || $email === null || $password === null || $repassword === null) {
-            $errors = 'All fields must be inputed';
+            Response::json(['error' => 'All fields must be inputed'], 422);
         }
 
         if (!preg_match('/^[A-Za-z0-9_]{1,32}$/', $username)) {
-            $errors = 'Username must consist of letters/numbers/underscore and max length is 32';
+            $errors['username'] = 'Username must consist of letters/numbers/underscore and max length is 32';
         }
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
-            $errors = 'Please input valid email';
+            $errors['email'] = 'Please input valid email';
         }
 
         if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/', $password)) {
-            $errors = 'Password at least 8 characters and consist of at least 1 letter, 1 number, and 1 special character';
+            $errors['password'] = 'Password at least 8 characters and consist of at least 1 letter, 1 number, and 1 special character';
         }
 
         if ($password !== $repassword) {
-            $errors = 'Password and Confirm Password must be the same';
+            $errors['repassword'] = 'Password and Confirm Password must be the same';
         }
 
         if ($errors) {
