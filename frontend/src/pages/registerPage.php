@@ -58,16 +58,10 @@ if (empty($_SESSION['csrf'])) {
             </p>
 
             <!-- ERROR MESSAGE -->
-            <?php if ($error !== ''): ?>
-                <div class='auth-error' role="alert">
-                    <i class='bi bi-exclamation-triangle-fill me-1'></i>
-                    <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
-                </div>
-            <?php endif; ?>
+            <div id="form-error" class="auth-error" role="alert" hidden></div>
 
             <!-- Register Form -->
-            <form id="register-form" action="../backend/controllers/register.php" method="POST">
-                <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8') ?>">
+            <form id="register-form">
                 
                 <!-- USERNAME -->
                 <div class="form-group">
@@ -120,5 +114,39 @@ if (empty($_SESSION['csrf'])) {
             </form>
         </div>
     </div>
+
+    <script>
+    const API_BASE = 'http://localhost:8000/api';
+
+    const form = document.getElementById('register-form');
+    const errorBox = document.getElementById('form-error');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.hidden = true;
+
+      const body = Object.fromEntries(new FormData(form));
+
+      try {
+        const res = await fetch(`${API_BASE}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          window.location.href = 'loginPage.php';
+          return;
+        }
+
+        const details = Object.values(data.fields ?? {}).join('\n');
+        errorBox.textContent = details || data.error || 'Register failed';
+      } catch {
+        errorBox.textContent = 'Cannot reach the server';
+      }
+      errorBox.hidden = false;
+    });
+    </script>
 </body>
 </html>
