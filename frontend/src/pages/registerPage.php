@@ -65,8 +65,8 @@ if (empty($_SESSION['csrf'])) {
                 </div>
             <?php endif; ?>
 
-            <!-- Login Form -->
-            <form id="login-form" action="./actions/doRegister.php" method="POST">
+            <!-- Register Form -->
+            <form id="register-form" action="../backend/controllers/register.php" method="POST">
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8') ?>">
                 
                 <!-- USERNAME -->
@@ -74,7 +74,7 @@ if (empty($_SESSION['csrf'])) {
                     <label for="username">
                         Username
                     </label>
-                    <input type="text" id="username" name="username" value="<?= htmlspecialchars($oldUsername, ENT_QUOTES, 'UTF-8') ?>" placeholder="username" pattern="[A-Za-z0-9_]{1,32}" title="Letters, numbers, and unserscore only (max 32)" autocomplete="username" required>
+                    <input type="text" id="username" name="username" value="<?= htmlspecialchars($oldUsername, ENT_QUOTES, 'UTF-8') ?>" placeholder="username" pattern="[A-Za-z0-9_]{1,32}" title="Letters, numbers, and underscore only (max 32)" autocomplete="username" required>
                 </div>
                 
                 <!-- EMAIL -->
@@ -100,7 +100,7 @@ if (empty($_SESSION['csrf'])) {
                         Confirm Password
                     </label>
                     
-                    <input type="password" id="confirm-password" name="confirmPassword" placeholder="********" maxlength="72" autocomplete="new-password" required>
+                    <input type="password" id="confirm-password" name="repassword" placeholder="********" maxlength="72" autocomplete="new-password" required>
                 </div>
 
                 <!-- Button Sign Up -->

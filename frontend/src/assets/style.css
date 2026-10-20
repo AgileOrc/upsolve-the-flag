@@ -55,7 +55,7 @@ body {
 .btn-signin {
     color: #CBD5E1;
     text-decoration: none;
-    border: #06B6D4;
+    border: 1px solid #06B6D4;
     border-radius: 6px;
     font-weight: 500;
     transition: color 0.2s;

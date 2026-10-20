@@ -70,10 +70,10 @@ if (empty($_SESSION['csrf'])) {
                     <i class="bi bi-check-circle-full me-1"></i>
                     <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
                 </div>
-            <?php endif; ?>
+            <?php endif; ?> 
 
             <!-- Login Form -->
-            <form id="login-form" action="./actions/doLogin.php" method="POST">
+            <form id="login-form" action="../backend/controllers/login.php" method="POST">
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8') ?>">
                 
                 <!-- EMAIL -->
