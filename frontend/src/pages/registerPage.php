@@ -107,7 +107,7 @@ if (empty($_SESSION['csrf'])) {
     </div>
 
     <script>
-    const API_BASE = 'http://localhost:8000/api';
+    const API_BASE = '/api';
 
     const form = document.getElementById('register-form');
     const errorBox = document.getElementById('form-error');
