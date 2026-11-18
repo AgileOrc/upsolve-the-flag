@@ -7,15 +7,6 @@ if (isset($_SESSION['userID'])) {
     exit();
 }
 
-$error = $_SESSION['error'] ?? '';
-unset($_SESSION['error']);
-
-$oldUsername = $_SESSION['oldUsername'] ?? '';
-unset($_SESSION['oldUsername']);
-
-$oldEmail = $_SESSION['oldEmail'] ?? '';
-unset($_SESSION['oldEmail']);
-
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
@@ -61,14 +52,14 @@ if (empty($_SESSION['csrf'])) {
             <div id="form-error" class="auth-error" role="alert" hidden></div>
 
             <!-- Register Form -->
-            <form id="register-form">
+            <form id="register-form" method="POST">
                 
                 <!-- USERNAME -->
                 <div class="form-group">
                     <label for="username">
                         Username
                     </label>
-                    <input type="text" id="username" name="username" value="<?= htmlspecialchars($oldUsername, ENT_QUOTES, 'UTF-8') ?>" placeholder="username" pattern="[A-Za-z0-9_]{1,32}" title="Letters, numbers, and underscore only (max 32)" autocomplete="username" required>
+                    <input type="text" id="username" name="username" placeholder="username" pattern="[A-Za-z0-9_]{1,32}" title="Letters, numbers, and underscore only (max 32)" autocomplete="username" required>
                 </div>
                 
                 <!-- EMAIL -->
@@ -76,7 +67,7 @@ if (empty($_SESSION['csrf'])) {
                     <label for="regist-email">
                         Email
                     </label>
-                    <input type="email" id="regist-email" name="email" value="<?= htmlspecialchars($oldEmail, ENT_QUOTES, 'UTF-8') ?>" placeholder="user@example.com" maxlength="254" autocomplete="email" required>
+                    <input type="email" id="regist-email" name="email" placeholder="user@example.com" maxlength="254" autocomplete="email" required>
                 </div>
 
                 <!-- PASSWORD -->
