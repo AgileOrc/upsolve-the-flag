@@ -1,0 +1,16 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block hidden files/folders (.git, .env, ...) and dependency folders
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+    RewriteRule (^|/)node_modules/ - [F,L]
+    RewriteRule ^frontend/package(-lock)?\.json$ - [F,L]
+
+    # Only backend/public may be reached; src, routes, database, storage stay private
+    RewriteRule ^backend/(?!public/) - [F,L]
+
+    # Send /api/* to the backend front controller (REQUEST_URI stays /api/...)
+    RewriteRule ^api(/.*)?$ backend/public/index.php [L,QSA]
+</IfModule>

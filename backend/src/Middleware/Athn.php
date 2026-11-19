@@ -10,7 +10,7 @@ use App\Core\Response;
 
 final class Athn
 {
-    public function invoke(Request $request): void
+    public function __invoke(Request $request): void
     {
         $token = Env::get('API_TOKEN');
         $header = $request->header('Authorization') ?? '';
