@@ -70,12 +70,13 @@ if (empty($_SESSION['csrf'])) {
                     <i class="bi bi-check-circle-full me-1"></i>
                     <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
                 </div>
-            <?php endif; ?> 
+            <?php endif; ?>
 
             <!-- Login Form -->
-            <form id="login-form" action="../backend/controllers/login.php" method="POST">
-                <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8') ?>">
-                
+            <div id="form-error" class="auth-error" role="alert" hidden></div>
+
+            <form id="login-form">
+
                 <!-- EMAIL -->
                 <div class="form-group">
                     <label for="login-email">
@@ -95,15 +96,15 @@ if (empty($_SESSION['csrf'])) {
                             Forgot Password?
                         </a>
                     </div>
-                    
+
                     <input type="password" id="login-password" name="password" placeholder="********" autocomplete="current-password" required>
-                    
+
                 </div>
 
                 <!-- REMEMBER ME -->
                 <div class="form-options">
                     <input type="checkbox" id="remember-me" name="remember-me" class="remember-me" />
-                    
+
                     <label for="remember-me">
                         Remember me
                     </label>
@@ -126,5 +127,41 @@ if (empty($_SESSION['csrf'])) {
             </form>
         </div>
     </div>
+
+    <script>
+    const API_BASE = 'http://localhost:8000/api';
+
+    const form = document.getElementById('login-form');
+    const errorBox = document.getElementById('form-error');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.hidden = true;
+
+      const body = {
+        email: form.elements['email'].value,
+        password: form.elements['password'].value,
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          window.location.href = 'dashboardPage.php';
+          return;
+        }
+        errorBox.textContent = data.error || 'Login failed';
+      } catch {
+        errorBox.textContent = 'Cannot reach the server';
+      }
+      errorBox.hidden = false;
+    });
+    </script>
 </body>
 </html>
