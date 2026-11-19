@@ -17,5 +17,6 @@ use App\Core\Router;
 
 $router = new Router();
 require __DIR__ . '/../routes/api.php';
+require __DIR__ . '/../vendor/autoload.php';
 
 $router->dispatch(Request::capture());

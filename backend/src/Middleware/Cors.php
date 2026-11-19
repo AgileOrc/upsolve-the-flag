@@ -9,7 +9,7 @@ use App\Core\Request;
 
 final class Cors
 {
-    public function invoke(Request $request): void
+    public function __invoke(Request $request): void
     {
         $allowed = array_map('trim', explode(',', Env::get('CORS_ORIGINS', 'http://localhost:6767')));
         $origin = $request->header('Origin');
