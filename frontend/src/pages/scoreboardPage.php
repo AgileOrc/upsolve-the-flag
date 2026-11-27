@@ -217,21 +217,21 @@ $payload = [
                 <div class="collapse navbar-collapse" id="mainNav">
                     <ul class="navbar-nav mx-auto gap-lg-4">
                         <li class="nav-item">
-                            <a class="nav-link sb-link sb-nav-dashboard" href="dashboardPage.php">
+                            <a class="nav-link sb-link" href="dashboardPage.php">
                                 <i class="bi bi-grid"></i>
                                 <span>Dashboard</span>
                             </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link sb-link sb-nav-scoreboard active" href="scoreboardPage.php" aria-current="page">
+                            <a class="nav-link sb-link active" href="scoreboardPage.php" aria-current="page">
                                 <i class="bi bi-graph-up"></i>
                                 <span>Scoreboard</span>
                             </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link sb-link sb-nav-history" href="submissionHistoryPage.php">
+                            <a class="nav-link sb-link" href="submissionHistoryPage.php">
                                 <i class="bi bi-clock-history"></i> 
                                 <span>Submission History</span>
                             </a>
@@ -280,7 +280,7 @@ $payload = [
 
         <!-- Body -->
         <main class="flex-grow-1 py-5">
-            <div class="container sb-container">
+            <div class="container">
 
                 <h1 class="sb-title text-center">SCOREBOARD</h1>
 
