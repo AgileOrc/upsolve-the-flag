@@ -193,11 +193,12 @@ $payload = [
     </head>
 
     <body class="sb-page d-flex flex-column min-vh-100">
+
         <?php $activePage = 'scoreboard'; require __DIR__ . '/../components/navBar.php'; ?>
 
         <!-- Body -->
         <main class="flex-grow-1 py-5">
-            <div class="container sb-container">
+            <div class="container">
 
                 <h1 class="sb-title text-center">SCOREBOARD</h1>
 
