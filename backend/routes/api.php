@@ -3,29 +3,52 @@
 declare(strict_types=1);
 
 use App\Controllers\AthnController;
-use App\Controllers\EventsController;
-use App\Controllers\ScoreboardController;
-use App\Middleware\Cors;
 use App\Controllers\ChallengesController;
+use App\Controllers\EventsController;
 use App\Controllers\ProfileController;
-use App\Middleware\RequireLogin;
+use App\Controllers\ScoreboardController;
 use App\Controllers\SubmissionsController;
+use App\Controllers\WriteupCommentsController;
+use App\Controllers\WriteupsController;
+use App\Middleware\Cors;
+use App\Middleware\RequireLogin;
 
 /** @var App\Core\Router $router */
 
 $router->use(new Cors());
 
-$router->post('/api/register', [AthnController::class, 'register']);
-$router->post('/api/login',    [AthnController::class, 'login']);
-$router->post('/api/logout',   [AthnController::class, 'logout']);
-$router->get('/api/events', [EventsController::class, 'index']);
-$router->get('/api/events/{id}', [EventsController::class, 'show']);
+// auth
+$router->post('/api/register',        [AthnController::class, 'register']);
+$router->post('/api/login',           [AthnController::class, 'login']);
+$router->post('/api/logout',          [AthnController::class, 'logout']);
 $router->post('/api/forgot-password', [AthnController::class, 'forgotPassword']);
 $router->post('/api/reset-password',  [AthnController::class, 'resetPassword']);
-$router->get('/api/scoreboard', [ScoreboardController::class, 'index']);
+
+// events
+$router->get('/api/events',      [EventsController::class, 'index']);
+$router->get('/api/events/{id}', [EventsController::class, 'show']);
+
+// scoreboard
+$router->get('/api/scoreboard',             [ScoreboardController::class, 'index']);
 $router->get('/api/events/{id}/scoreboard', [ScoreboardController::class, 'event']);
-$router->get('/api/events/{id}/challenges', [ChallengesController::class, 'index']);
-$router->get('/api/challenges/{id}',        [ChallengesController::class, 'show']);
+
+// challenges
+$router->get('/api/events/{id}/challenges',  [ChallengesController::class, 'index']);
+$router->get('/api/challenges/{id}',         [ChallengesController::class, 'show']);
 $router->post('/api/challenges/{id}/submit', [ChallengesController::class, 'submit'], [new RequireLogin()]);
-$router->get('/api/profile', [ProfileController::class, 'show'], [new RequireLogin()]);
+
+// profile & submission history
+$router->get('/api/profile',     [ProfileController::class, 'show'],     [new RequireLogin()]);
 $router->get('/api/submissions', [SubmissionsController::class, 'index'], [new RequireLogin()]);
+
+// write-ups
+$router->get('/api/events/{id}/writeups', [WriteupsController::class, 'index']);
+$router->get('/api/writeups/{id}',        [WriteupsController::class, 'show']);
+$router->post('/api/writeups',            [WriteupsController::class, 'store'],   [new RequireLogin()]);
+$router->put('/api/writeups/{id}',        [WriteupsController::class, 'update'],  [new RequireLogin()]);
+$router->delete('/api/writeups/{id}',     [WriteupsController::class, 'destroy'], [new RequireLogin()]);
+
+// write-up comments
+$router->get('/api/writeups/{id}/comments',  [WriteupCommentsController::class, 'index']);
+$router->post('/api/writeups/{id}/comments', [WriteupCommentsController::class, 'store'], [new RequireLogin()]);
+$router->delete('/api/comments/{id}',        [WriteupCommentsController::class, 'destroy'], [new RequireLogin()]);
