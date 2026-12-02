@@ -143,7 +143,11 @@ FROM (
     SELECT 'seed_zerotrace',    'PCAP Hunt',      '2025-08-21 07:00:00' UNION ALL
     SELECT 'seed_zerotrace',    'Strings Only',   '2025-08-22 23:00:00' UNION ALL
     SELECT 'seed_packetstorm',  'Sanity Check',   '2026-08-29 02:00:00' UNION ALL
-    SELECT 'seed_packetstorm',  'XOR Party',      '2024-06-15 12:00:00'
+    SELECT 'seed_packetstorm',  'XOR Party',      '2024-06-15 12:00:00' UNION ALL
+    SELECT 'seed_demo',         'Baby SQLi',      '2024-06-11 09:00:00' UNION ALL
+    SELECT 'seed_demo',         'Cookie Monster', '2025-08-19 13:00:00' UNION ALL
+    SELECT 'seed_demo',         'XOR Party',      '2024-06-13 17:00:00' UNION ALL
+    SELECT 'seed_demo',         'PCAP Hunt',      '2025-08-22 10:00:00'
 ) v
 JOIN users u ON u.username = v.username
 JOIN challenges c ON c.name = v.challenge;

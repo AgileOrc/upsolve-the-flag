@@ -7,6 +7,7 @@ use App\Controllers\EventsController;
 use App\Controllers\ScoreboardController;
 use App\Middleware\Cors;
 use App\Controllers\ChallengesController;
+use App\Controllers\ProfileController;
 use App\Middleware\RequireLogin;
 
 /** @var App\Core\Router $router */
@@ -25,3 +26,4 @@ $router->get('/api/events/{id}/scoreboard', [ScoreboardController::class, 'event
 $router->get('/api/events/{id}/challenges', [ChallengesController::class, 'index']);
 $router->get('/api/challenges/{id}',        [ChallengesController::class, 'show']);
 $router->post('/api/challenges/{id}/submit', [ChallengesController::class, 'submit'], [new RequireLogin()]);
+$router->get('/api/profile', [ProfileController::class, 'show'], [new RequireLogin()]);
