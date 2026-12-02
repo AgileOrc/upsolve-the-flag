@@ -1346,3 +1346,136 @@ body.sb-page {
 @media (max-width: 576px) {
     .db-select { width: 100%; }
 }
+
+/* PROFILE */
+body.pf-page {
+    color: #F1F5F9;
+}
+.pf-container {
+    max-width: 1040px;
+}
+.pf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 2.75rem;
+    margin-bottom: 1.5rem;
+    background: #1E293B;
+    border-radius: 8px;
+}
+.pf-avatar {
+    font-size: 3.5rem;
+    line-height: 1;
+    color: #FFFFFF;
+}
+.pf-name {
+    margin: 0 0 0.25rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.pf-email {
+    font-size: 0.8rem;
+    color: #CBD5E1;
+    overflow-wrap: anywhere;
+}
+.pf-logout {
+    flex-shrink: 0;
+    padding: 8px 26px;
+    border: none;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-weight: 500;
+    transition: background 0.2s, transform 0.2s;
+}
+.pf-logout:hover {
+    background: #E2E8F0;
+    transform: translateY(-1px);
+}
+.pf-logout:disabled {
+    opacity: 0.7;
+}
+.pf-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.pf-stat {
+    padding: 1.1rem 1.5rem;
+    background: #1E3A5A;
+    border-radius: 8px;
+}
+.pf-stat-label {
+    font-size: 0.9rem;
+    color: #94A3B8;
+}
+.pf-stat-value {
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+.pf-settings {
+    padding: 1rem 1.75rem 0.25rem;
+    background: #1E293B;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 10px;
+}
+.pf-settings-title {
+    margin: 0;
+    padding-bottom: 1rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+}
+.pf-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0;
+    color: #FFFFFF;
+    text-decoration: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.35);
+    transition: color 0.2s;
+}
+.pf-setting:first-child {
+    margin-top: 0.6rem;
+}
+.pf-setting:hover {
+    color: #22D3EE;
+}
+.pf-setting:hover .bi-chevron-right {
+    transform: translateX(3px);
+}
+.pf-setting .bi-chevron-right {
+    font-size: 1.1rem;
+    transition: transform 0.2s;
+}
+.pf-setting-title {
+    font-weight: 600;
+}
+.pf-setting-desc {
+    font-size: 0.8rem;
+    color: #CBD5E1;
+}
+.pf-skeleton {
+    display: inline-block;
+    height: 0.9em;
+    max-width: 100%;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.12);
+}
+@media (max-width: 767.98px) {
+    .pf-header {
+        padding: 1rem 1.25rem;
+    }
+    .pf-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .pf-settings {
+        padding: 1rem 1.25rem 0.25rem;
+    }
+}
