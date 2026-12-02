@@ -157,3 +157,20 @@ SELECT DISTINCT c.event_id, s.user_id
 FROM solves s JOIN challenges c ON c.id = s.challenge_id
 JOIN users u ON u.id = s.user_id
 WHERE u.username LIKE 'seed\_%';
+
+-- every seeded solve also has a correct submission
+INSERT INTO submissions (user_id, challenge_id, is_correct, submitted_at)
+SELECT user_id, challenge_id, 1, solved_at
+FROM solves
+WHERE user_id IN (SELECT id FROM users WHERE username LIKE 'seed\_%');
+
+-- a few wrong attempts for seed_demo
+INSERT INTO submissions (user_id, challenge_id, is_correct, submitted_at)
+SELECT u.id, c.id, 0, v.t
+FROM (
+    SELECT 'Ret2Win'   AS ch, '2024-06-11 08:00:00' AS t UNION ALL
+    SELECT 'SSRF Me',         '2026-08-30 09:00:00' UNION ALL
+    SELECT 'Baby SQLi',       '2024-06-11 08:30:00'
+) v
+JOIN users u ON u.username = 'seed_demo'
+JOIN challenges c ON c.name = v.ch;
