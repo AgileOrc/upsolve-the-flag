@@ -7,177 +7,6 @@ if (!isset($_SESSION['userID'])) {
     exit();
 }
 
-function e(string $s): string {
-    return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-}
-
-
-//DATA DUMMY
-$teams = [
-    1  => ['name' => 'CyberPhantom', 'color' => '#22d3ee'],
-    2  => ['name' => 'RootAccess',   'color' => '#a78bfa'],
-    3  => ['name' => 'NullPointer',  'color' => '#34d399'],
-    4  => ['name' => 'ByteForce',    'color' => '#f472b6'],
-    5  => ['name' => 'ZeroTrace',    'color' => '#fbbf24'],
-    6  => ['name' => 'PacketStorm',  'color' => '#60a5fa'],
-    7  => ['name' => 'ShadowRoot',   'color' => '#fb7185'],
-    8  => ['name' => 'HexHunters',   'color' => '#a3e635'],
-    9  => ['name' => 'Bitwise',      'color' => '#d8b4fe'],
-    10 => ['name' => 'DarkTrace',    'color' => '#fb923c'],
-];
-
-$overallLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
-$overallHistories = [
-    1  => [0, 780, 1220, 1000, 1800, 2380, 2380, 2510, 2730, 3390, 3587],
-    2  => [0, 510, 450, 1200, 1700, 1550, 2270, 2440, 2890, 3040, 3421],
-    3  => [0, 370, 870, 1080, 1700, 1330, 1910, 2300, 2830, 3100, 3276],
-    4  => [0, 200, 600, 810, 1190, 1320, 1600, 2050, 2270, 2750, 3149],
-    5  => [0, 640, 1040, 1300, 2050, 2510, 2770, 2700, 2170, 2510, 2963],
-    6  => [0, 1190, 1530, 2050, 2330, 2570, 2330, 1980, 1780, 1970, 2817],
-    7  => [0, 280, 280, 280, 740, 2050, 1730, 2240, 1960, 2110, 2694],
-    8  => [0, 330, 960, 1380, 1950, 2230, 2520, 2780, 2840, 2370, 2438],
-    9  => [0, 130, 205, 485, 485, 900, 1290, 1290, 1550, 1720, 2176],
-    10 => [0, 70, 80, 80, 80, 80, 810, 1460, 1690, 1530, 1853],
-];
-
-$eventRows = [
-    [
-        'id'         => 3,
-        'name'       => 'COMPFEST 18',
-        'start'      => '2026-08-29',
-        'end'        => '2026-09-05',
-        'endedText'  => 'Ended 5 Sep, 23:59 WIB',
-        'duration'   => '7 days',
-        'poster'     => '../assets/compfest18.png',
-        'detailsUrl' => 'eventDetailPage.php?id=3',
-        'writeupUrl' => 'writeupPage.php?event_id=3',
-        'status'     => 'finished',
-        'challenges' => 24,
-        'teamCount'  => 128,
-        'topScore'   => 2940,
-    ],
-    [
-        'id'         => 2,
-        'name'       => 'Hacktrace Independence Day Competition 2025',
-        'start'      => '2025-08-15',
-        'end'        => '2025-08-22',
-        'endedText'  => 'Ended 22 Aug, 23:59 WIB',
-        'duration'   => '7 days',
-        'poster'     => '../assets/hidc2025.png',
-        'detailsUrl' => 'eventDetailPage.php?id=2',
-        'writeupUrl' => 'writeupPage.php?event_id=2',
-        'status'     => 'finished',
-        'challenges' => 20,
-        'teamCount'  => 96,
-        'topScore'   => 2600,
-    ],
-    [
-        'id'         => 1,
-        'name'       => 'Hacktrace Independence Day Competition 2024',
-        'start'      => '2024-06-08',
-        'end'        => '2024-06-15',
-        'endedText'  => 'Ended 15 Jun, 23:59 WIB',
-        'duration'   => '7 days',
-        'poster'     => '../assets/hidc2024.png',
-        'detailsUrl' => 'eventDetailPage.php?id=1',
-        'writeupUrl' => 'writeupPage.php?event_id=1',
-        'status'     => 'finished',
-        'challenges' => 18,
-        'teamCount'  => 72,
-        'topScore'   => 2200,
-    ],
-];
-
-function dummyHistories(array $teamIds, int $seed, int $points, int $topScore): array
-{
-    mt_srand($seed);
-    shuffle($teamIds);
-    $result = [];
-    foreach ($teamIds as $rank => $id) {
-        $target  = (int) round($topScore * (1 - $rank * 0.07));
-        $weights = [];
-        for ($i = 1; $i < $points; $i++) {
-            $weights[] = mt_rand(5, 20);
-        }
-        $sum     = array_sum($weights);
-        $history = [0];
-        $running = 0;
-        foreach ($weights as $w) {
-            $running += $w;
-            $history[] = (int) round($target * $running / $sum);
-        }
-        $result[$id] = $history;
-    }
-    return $result;
-}
-
-function buildRows(array $teams, array $histories, int $limit = 10): array
-{
-    $rows = [];
-    foreach ($histories as $teamId => $history) {
-        if (!isset($teams[$teamId]) || !$history) {
-            continue;
-        }
-        $rows[] = [
-            'id'      => $teamId,
-            'name'    => $teams[$teamId]['name'],
-            'color'   => $teams[$teamId]['color'],
-            'history' => $history,
-            'score'   => end($history),
-        ];
-    }
-    usort($rows, fn($a, $b) => $b['score'] <=> $a['score']);
-    return array_slice($rows, 0, $limit);
-}
-
-function dayLabels(string $start, string $end): array
-{
-    $labels = [];
-    $period = new DatePeriod(
-        new DateTime($start),
-        new DateInterval('P1D'),
-        (new DateTime($end))->modify('+1 day')
-    );
-    foreach ($period as $day) {
-        $labels[] = $day->format('j M');
-    }
-    return $labels;
-}
-
-$events = [];
-foreach ($eventRows as $ev) {
-    $labels    = dayLabels($ev['start'], $ev['end']);
-    $histories = dummyHistories(array_keys($teams), $ev['id'], count($labels), $ev['topScore']);
-    
-    $startDt   = new DateTime($ev['start']);
-    $endDt     = new DateTime($ev['end']);
-    $dateRange = $startDt->format('D j M') . ' – ' . $endDt->format('D j M Y');
-
-    $events[]  = [
-        'id'         => $ev['id'],
-        'name'       => $ev['name'],
-        'status'     => $ev['status'],
-        'dateRange'  => $dateRange,
-        'endedText'  => $ev['endedText'] ?? '',
-        'duration'   => $ev['duration'] ?? '',
-        'poster'     => $ev['poster'] ?? '',
-        'detailsUrl' => $ev['detailsUrl'] ?? '#',
-        'writeupUrl' => $ev['writeupUrl'] ?? '#',
-        'challenges' => $ev['challenges'],
-        'teamCount'  => $ev['teamCount'],
-        'labels'     => $labels,
-        'teams'      => buildRows($teams, $histories),
-    ];
-}
-
-$payload = [
-    'overall' => [
-        'labels' => $overallLabels,
-        'teams'  => buildRows($teams, $overallHistories),
-    ],
-    'events' => $events,
-];
-
 ?>
 
 <!DOCTYPE html>
@@ -217,11 +46,7 @@ $payload = [
                             Select event
                         </label>
 
-                        <select id="eventSelect" class="form-select sb-select" data-bs-theme="dark">
-                            <?php foreach ($events as $ev): ?>
-                                <option value="<?= (int) $ev['id'] ?>"><?= e($ev['name']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                        <select id="eventSelect" class="form-select sb-select" data-bs-theme="dark"></select>
                     </div>
 
                     <div class="sb-card sb-ev-banner">
@@ -262,7 +87,7 @@ $payload = [
                         <div class="sb-ev-stats">
                             <div>
                                 <div class="sb-stat" id="evTeams">0</div>
-                                <div class="sb-stat-label">TEAMS</div>
+                                <div class="sb-stat-label">PLAYERS</div>
                             </div>
 
                             <div>
@@ -300,12 +125,12 @@ $payload = [
                 <section class="mb-4" aria-label="Score progression">
                     <h2 class="sb-heading text-center">
                         <i class="bi bi-trophy"></i>
-                        <span>Top 10 Teams</span>
+                        <span>Top 10 Players</span>
                     </h2>
 
                     <div class="sb-card sb-chart-card">
                         <div class="sb-chart-wrap">
-                            <canvas id="scoreChart" role="img" aria-label="Line chart of the top 10 teams' score progression"></canvas>
+                            <canvas id="scoreChart" role="img" aria-label="Line chart of the top 10 players' score progression"></canvas>
                         </div>
                     </div>
                 </section>
@@ -318,7 +143,7 @@ $payload = [
                                 <thead>
                                     <tr>
                                         <th scope="col" class="sb-place">Place</th>
-                                        <th scope="col">Teams</th>
+                                        <th scope="col">Players</th>
                                         <th scope="col" class="text-end">Score</th>
                                     </tr>
                                 </thead>
@@ -329,6 +154,7 @@ $payload = [
                     </div>
 
                     <p id="emptyMsg" class="text-center text-white mt-3 d-none">No scores yet.</p>
+                    <p id="loadError" class="text-center text-danger mt-3 d-none" role="alert"></p>
                 </section>
             </div>
         </main>
@@ -345,8 +171,6 @@ $payload = [
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
         <script>
-            const SB = <?= json_encode($payload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
-
             const nf = new Intl.NumberFormat('en-US');
             const $ = (id) => document.getElementById(id);
             let chart = null;
@@ -418,7 +242,7 @@ $payload = [
             }
 
             function renderChart(view) {
-                const datasets = view.teams.map((t) => ({
+                const datasets = view.teams.filter((t) => Array.isArray(t.history)).map((t) => ({
                     label: t.name,
                     data: t.history,
                     borderColor: t.color,
@@ -512,7 +336,9 @@ $payload = [
                 const badge = $('evStatus');
                 badge.innerHTML = live
                     ? '<i class="bi bi-broadcast me-1"></i>LIVE'
-                    : '<i class="bi bi-check2 me-1"></i>FINISHED';
+                    : ev.status === 'upcoming'
+                        ? '<i class="bi bi-clock me-1"></i>UPCOMING'
+                        : '<i class="bi bi-check2 me-1"></i>FINISHED';
                 badge.className = 'sb-status ' + (live ? 'sb-status-live' : 'sb-status-done');
 
                 if (ev.poster) {
@@ -545,14 +371,143 @@ $payload = [
                 renderPodium(ev);
             }
 
-            function showEvent(id) {
-                const ev = SB.events.find((x) => x.id === Number(id));
-                if (!ev) {
+            // data from api
+            const API_BASE = 'http://localhost:8000/api';
+            const COLORS = ['#22d3ee', '#a78bfa', '#34d399', '#f472b6', '#fbbf24',
+                            '#60a5fa', '#fb7185', '#a3e635', '#d8b4fe', '#fb923c'];
+            const eventCache = new Map();
+            let overallView = null;
+            let requestSeq = 0;
+
+            async function api(path) {
+                const res = await fetch(`${API_BASE}${path}`, { headers: { Accept: 'application/json' } });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+                return data;
+            }
+
+            function safeUrl(url) {
+                if (typeof url !== 'string' || url.trim() === '') return '';
+                try {
+                    const u = new URL(url, window.location.href);
+                    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+                } catch {
+                    return '';
+                }
+            }
+
+            function posterUrl(image) {
+                if (typeof image !== 'string' || image.trim() === '') return '';
+                if (!/[\/:]/.test(image)) return `../assets/${encodeURIComponent(image)}`;
+                return safeUrl(image);
+            }
+
+            function toDate(s) {
+                return s ? new Date(s.replace(' ', 'T')) : null;
+            }
+
+            function toView(res) {
+                const history = new Map((res.chart?.series || []).map((s) => [s.user_id, s.history]));
+                return {
+                    labels: res.chart?.labels || [],
+                    teams: (res.data || []).map((r, i) => ({
+                        id: r.user_id,
+                        name: r.username,
+                        score: r.score,
+                        solved: r.solved,
+                        color: COLORS[i % COLORS.length],
+                        history: history.get(r.user_id),
+                    })),
+                };
+            }
+
+            function toEventView(res) {
+                const e = res.event;
+                const start = toDate(e.starts_at);
+                const end = toDate(e.ends_at);
+                const dFmt = { weekday: 'short', day: 'numeric', month: 'short' };
+                const days = start && end ? Math.max(1, Math.round((end - start) / 86400000)) : null;
+
+                return {
+                    ...toView(res),
+                    id: e.id,
+                    name: e.name,
+                    status: e.status,
+                    dateRange: start && end
+                        ? `${start.toLocaleDateString('en-GB', dFmt)} – ${end.toLocaleDateString('en-GB', { ...dFmt, year: 'numeric' })}`
+                        : (start ? `Starts ${start.toLocaleDateString('en-GB', { ...dFmt, year: 'numeric' })}` : ''),
+                    endedText: e.status === 'finished' && end
+                        ? `Ended ${end.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${end.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+                        : '',
+                    duration: days ? `${days} day${days > 1 ? 's' : ''}` : '-',
+                    poster: posterUrl(e.image),
+                    detailsUrl: `eventDetailPage.php?id=${encodeURIComponent(e.id)}`,
+                    writeupUrl: safeUrl(e.writeup_url) || '#',
+                    challenges: e.challenges,
+                    teamCount: e.participants,
+                };
+            }
+
+            function showError(msg) {
+                $('loadError').textContent = msg;
+                $('loadError').classList.toggle('d-none', !msg);
+            }
+
+            function errorText(err) {
+                return err instanceof TypeError ? 'Cannot reach the server' : err.message;
+            }
+
+            async function loadEventList() {
+                const select = $('eventSelect');
+                const events = [];
+                for (let page = 1; ; page++) {
+                    const res = await api(`/events?sort=year&page=${page}`);
+                    events.push(...res.data);
+                    if (events.length >= res.total || res.data.length === 0) break;
+                }
+                select.replaceChildren(...events.map((ev) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(ev.id);
+                    opt.textContent = ev.name;
+                    return opt;
+                }));
+                $('tabEvent').disabled = events.length === 0;
+            }
+
+            async function showEvent(id) {
+                const seq = ++requestSeq;
+                showError('');
+                if (!id) {
                     render({ labels: [], teams: [] });
                     return;
                 }
-                renderEventInfo(ev);
-                render(ev);
+                try {
+                    if (!eventCache.has(id)) {
+                        eventCache.set(id, toEventView(await api(`/events/${encodeURIComponent(id)}/scoreboard`)));
+                    }
+                    if (seq !== requestSeq) return;
+                    const ev = eventCache.get(id);
+                    renderEventInfo(ev);
+                    render(ev);
+                } catch (err) {
+                    if (seq !== requestSeq) return;
+                    showError(errorText(err));
+                    render({ labels: [], teams: [] });
+                }
+            }
+
+            async function showOverall() {
+                const seq = ++requestSeq;
+                showError('');
+                try {
+                    if (!overallView) overallView = toView(await api('/scoreboard'));
+                    if (seq !== requestSeq) return;
+                    render(overallView);
+                } catch (err) {
+                    if (seq !== requestSeq) return;
+                    showError(errorText(err));
+                    render({ labels: [], teams: [] });
+                }
             }
 
             function setTab(tab) {
@@ -566,7 +521,7 @@ $payload = [
                 if (isEvent) {
                     showEvent($('eventSelect').value);
                 } else {
-                    render(SB.overall);
+                    showOverall();
                 }
             }
 
@@ -575,6 +530,7 @@ $payload = [
             $('eventSelect').addEventListener('change', (e) => showEvent(e.target.value));
 
             setTab('overall');
+            loadEventList().catch(() => { $('tabEvent').disabled = true; });
         </script>
     </body>
 </html>

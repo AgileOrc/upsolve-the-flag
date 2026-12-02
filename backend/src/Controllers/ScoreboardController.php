@@ -7,15 +7,21 @@ namespace App\Controllers;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
+use DateInterval;
+use DatePeriod;
+use DateTimeImmutable;
 
 final class ScoreboardController
 {
     private const PER_PAGE = 20;
+    private const CHART_TOP = 10;
+    private const OVERALL_MONTHS = 12;
+    private const MAX_EVENT_DAYS = 60;
 
     // GET /api/scoreboard?page=1
     public function index(Request $request): array
     {
-        return $this->build($request, null);
+        return $this->build($request, null) + ['chart' => $this->chart(null, null)];
     }
 
     // GET /api/events/{id}/scoreboard?page=1
@@ -26,14 +32,34 @@ final class ScoreboardController
             Response::json(['error' => 'Invalid event id'], 422);
         }
 
-        $stmt = Database::connection()->prepare('SELECT id, name FROM events WHERE id = ?');
+        $stmt = Database::connection()->prepare(
+            'SELECT e.id, e.name, e.image, e.starts_at, e.ends_at, e.writeup_url,
+                    (SELECT COUNT(*) FROM challenges c WHERE c.event_id = e.id) AS challenges,
+                    (SELECT COUNT(*) FROM event_participants p WHERE p.event_id = e.id) AS participants
+             FROM events e WHERE e.id = ?'
+        );
         $stmt->execute([(int) $id]);
         $event = $stmt->fetch();
         if (!$event) {
             Response::json(['error' => 'Event not found'], 404);
         }
 
-        return ['event' => ['id' => (int) $event['id'], 'name' => $event['name']]] + $this->build($request, (int) $id);
+        $board = $this->build($request, (int) $event['id']);
+
+        return [
+            'event' => [
+                'id' => (int) $event['id'],
+                'name' => $event['name'],
+                'image' => $event['image'],
+                'starts_at' => $event['starts_at'],
+                'ends_at' => $event['ends_at'],
+                'writeup_url' => $event['writeup_url'],
+                'status' => $this->status($event['starts_at'], $event['ends_at']),
+                'challenges' => (int) $event['challenges'],
+                // users who joined, or at least everyone who solved something
+                'participants' => max((int) $event['participants'], $board['total']),
+            ],
+        ] + $board + ['chart' => $this->chart((int) $event['id'], $event)];
     }
 
     private function build(Request $request, ?int $eventId): array
@@ -54,7 +80,21 @@ final class ScoreboardController
         $countStmt->execute($bind);
         $total = (int) $countStmt->fetchColumn();
 
-        $stmt = $db->prepare(
+        $rows = $this->ranking($eventId, self::PER_PAGE, $offset);
+
+        return [
+            'data' => $rows,
+            'page' => $pageNum,
+            'per_page' => self::PER_PAGE,
+            'total' => $total,
+        ];
+    }
+
+    private function ranking(?int $eventId, int $limit, int $offset): array
+    {
+        $filter = $eventId === null ? '' : 'WHERE c.event_id = :event_id';
+
+        $stmt = Database::connection()->prepare(
             "SELECT u.id, u.username, SUM(c.points) AS score, COUNT(*) AS solved, MAX(s.solved_at) AS last_solve
              FROM solves s
              JOIN challenges c ON c.id = s.challenge_id
@@ -64,15 +104,15 @@ final class ScoreboardController
              ORDER BY score DESC, last_solve ASC, u.id ASC
              LIMIT :limit OFFSET :offset"
         );
-        foreach ($bind as $k => $v) {
-            $stmt->bindValue($k, $v, \PDO::PARAM_INT);
+        if ($eventId !== null) {
+            $stmt->bindValue('event_id', $eventId, \PDO::PARAM_INT);
         }
-        $stmt->bindValue('limit', self::PER_PAGE, \PDO::PARAM_INT);
+        $stmt->bindValue('limit', $limit, \PDO::PARAM_INT);
         $stmt->bindValue('offset', $offset, \PDO::PARAM_INT);
         $stmt->execute();
 
         $rank = $offset;
-        $rows = array_map(static function (array $r) use (&$rank): array {
+        return array_map(static function (array $r) use (&$rank): array {
             return [
                 'rank' => ++$rank,
                 'user_id' => (int) $r['id'],
@@ -82,12 +122,84 @@ final class ScoreboardController
                 'last_solve' => $r['last_solve'],
             ];
         }, $stmt->fetchAll());
+    }
 
-        return [
-            'data' => $rows,
-            'page' => $pageNum,
-            'per_page' => self::PER_PAGE,
-            'total' => $total,
-        ];
+    private function chart(?int $eventId, ?array $event): array
+    {
+        $top = $this->ranking($eventId, self::CHART_TOP, 0);
+        if (!$top) {
+            return ['labels' => [], 'series' => []];
+        }
+
+        $ids = array_column($top, 'user_id');
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $sql = "SELECT s.user_id, c.points, s.solved_at
+                FROM solves s JOIN challenges c ON c.id = s.challenge_id
+                WHERE s.user_id IN ($in)" . ($eventId === null ? '' : ' AND c.event_id = ?') . '
+                ORDER BY s.solved_at ASC';
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($eventId === null ? $ids : [...$ids, $eventId]);
+        $solves = $stmt->fetchAll();
+
+        $firstSolve = new DateTimeImmutable($solves[0]['solved_at']);
+        $lastSolve = new DateTimeImmutable(end($solves)['solved_at']);
+
+        if ($eventId === null) {
+            $end = (new DateTimeImmutable('first day of this month'))->setTime(0, 0);
+            $start = max($firstSolve->modify('first day of this month')->setTime(0, 0), $end->modify('-' . (self::OVERALL_MONTHS - 1) . ' months'));
+            $step = new DateInterval('P1M');
+            $keyFormat = 'Y-m';
+            $labelFormat = 'M Y';
+        } else {
+            $start = ($event['starts_at'] ? new DateTimeImmutable($event['starts_at']) : $firstSolve)->setTime(0, 0);
+            $end = ($event['ends_at'] ? new DateTimeImmutable($event['ends_at']) : $lastSolve)->setTime(0, 0);
+            $end = min($end, $start->modify('+' . (self::MAX_EVENT_DAYS - 1) . ' days'));
+            $step = new DateInterval('P1D');
+            $keyFormat = 'Y-m-d';
+            $labelFormat = 'j M';
+        }
+
+        $buckets = [];
+        $labels = [];
+        foreach (new DatePeriod($start, $step, $end->modify('+1 second')) as $d) {
+            $buckets[] = $d->format($keyFormat);
+            $labels[] = $d->format($labelFormat);
+        }
+
+        $gain = [];
+        foreach ($solves as $s) {
+            $key = (new DateTimeImmutable($s['solved_at']))->format($keyFormat);
+            if ($key < $buckets[0]) {
+                $key = $buckets[0];
+            } elseif ($key > end($buckets)) {
+                $key = end($buckets);
+            }
+            $gain[(int) $s['user_id']][$key] = ($gain[(int) $s['user_id']][$key] ?? 0) + (int) $s['points'];
+        }
+
+        $series = [];
+        foreach ($top as $row) {
+            $running = 0;
+            $history = [];
+            foreach ($buckets as $key) {
+                $running += $gain[$row['user_id']][$key] ?? 0;
+                $history[] = $running;
+            }
+            $series[] = ['user_id' => $row['user_id'], 'username' => $row['username'], 'history' => $history];
+        }
+
+        return ['labels' => $labels, 'series' => $series];
+    }
+
+    private function status(?string $startsAt, ?string $endsAt): string
+    {
+        $now = new DateTimeImmutable();
+        if ($startsAt !== null && $now < new DateTimeImmutable($startsAt)) {
+            return 'upcoming';
+        }
+        if ($endsAt === null || $now <= new DateTimeImmutable($endsAt)) {
+            return 'live';
+        }
+        return 'finished';
     }
 }

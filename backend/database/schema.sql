@@ -80,3 +80,76 @@ CREATE TABLE IF NOT EXISTS submissions (
     CONSTRAINT fk_sub_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_sub_ch FOREIGN KEY (challenge_id) REFERENCES challenges(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================================
+-- DUMMY DATA (local development / demo only)
+-- =====================================================================
+
+DELETE FROM users WHERE username LIKE 'seed\_%';
+DELETE FROM events WHERE name IN ('COMPFEST 18', 'Hacktrace Independence Day Competition 2025', 'Hacktrace Independence Day Competition 2024');
+
+INSERT INTO events (name, image, starts_at, ends_at, writeup_url) VALUES
+    ('Hacktrace Independence Day Competition 2024', 'Hacktrace Independence Day Competition 2024.png', '2024-06-08 00:00:00', '2024-06-15 23:59:00', 'https://example.com/writeups/hidc-2024'),
+    ('Hacktrace Independence Day Competition 2025', 'Hacktrace Independence Day Competition 2025.png', '2025-08-15 00:00:00', '2025-08-22 23:59:00', 'https://example.com/writeups/hidc-2025'),
+    ('COMPFEST 18',                                 'COMPFEST 18.png',                                 '2026-08-29 00:00:00', '2026-09-05 23:59:00', 'https://example.com/writeups/compfest-18');
+
+SET @e1 = (SELECT id FROM events WHERE name = 'Hacktrace Independence Day Competition 2024');
+SET @e2 = (SELECT id FROM events WHERE name = 'Hacktrace Independence Day Competition 2025');
+SET @e3 = (SELECT id FROM events WHERE name = 'COMPFEST 18');
+
+INSERT INTO challenges (event_id, name, category, points, description, flag_hash) VALUES
+    (@e1, 'Baby SQLi',      'web',       100, 'Login as admin.',            SHA2('flag{seed_1}', 256)),
+    (@e1, 'Ret2Win',        'pwn',       250, 'Jump to win().',             SHA2('flag{seed_2}', 256)),
+    (@e1, 'XOR Party',      'crypto',    150, 'Single-byte XOR.',           SHA2('flag{seed_3}', 256)),
+    (@e2, 'Cookie Monster', 'web',       200, 'Forge the session cookie.',  SHA2('flag{seed_4}', 256)),
+    (@e2, 'Strings Only',   'rev',       100, 'Read the binary.',           SHA2('flag{seed_5}', 256)),
+    (@e2, 'PCAP Hunt',      'forensics', 300, 'Find the exfiltrated flag.', SHA2('flag{seed_6}', 256)),
+    (@e3, 'SSRF Me',        'web',       300, 'Reach the internal admin.',  SHA2('flag{seed_7}', 256)),
+    (@e3, 'Heap Notes',     'pwn',       500, 'Classic tcache poisoning.',  SHA2('flag{seed_8}', 256)),
+    (@e3, 'RSA Small e',    'crypto',    200, 'e = 3.',                     SHA2('flag{seed_9}', 256)),
+    (@e3, 'Sanity Check',   'misc',       50, 'Read the rules.',            SHA2('flag{seed_10}', 256));
+
+INSERT INTO users (username, email, password_hash) VALUES
+    ('seed_cyberphantom', 'seed_cyberphantom@example.test', '!'),
+    ('seed_rootaccess',   'seed_rootaccess@example.test',   '!'),
+    ('seed_nullpointer',  'seed_nullpointer@example.test',  '!'),
+    ('seed_byteforce',    'seed_byteforce@example.test',    '!'),
+    ('seed_zerotrace',    'seed_zerotrace@example.test',    '!'),
+    ('seed_packetstorm',  'seed_packetstorm@example.test',  '!'),
+    ('seed_demo',         'seed_demo@example.test',         '$2y$10$5sCzxhF3Pq.njqqhhDzBLuopbLIJs7PUPXJiHmnDLE1G8MtnCwxXK');
+
+-- helper: solve(username, challenge name, timestamp)
+INSERT INTO solves (user_id, challenge_id, solved_at)
+SELECT u.id, c.id, v.solved_at
+FROM (
+    SELECT 'seed_cyberphantom' AS username, 'Baby SQLi'      AS challenge, '2024-06-08 10:00:00' AS solved_at UNION ALL
+    SELECT 'seed_cyberphantom', 'Ret2Win',        '2024-06-10 14:00:00' UNION ALL
+    SELECT 'seed_cyberphantom', 'Cookie Monster', '2025-08-16 09:00:00' UNION ALL
+    SELECT 'seed_cyberphantom', 'SSRF Me',        '2026-08-30 11:00:00' UNION ALL
+    SELECT 'seed_cyberphantom', 'Heap Notes',     '2026-09-02 20:00:00' UNION ALL
+    SELECT 'seed_rootaccess',   'Baby SQLi',      '2024-06-09 08:00:00' UNION ALL
+    SELECT 'seed_rootaccess',   'XOR Party',      '2024-06-12 16:00:00' UNION ALL
+    SELECT 'seed_rootaccess',   'PCAP Hunt',      '2025-08-20 12:00:00' UNION ALL
+    SELECT 'seed_rootaccess',   'Heap Notes',     '2026-08-31 18:00:00' UNION ALL
+    SELECT 'seed_rootaccess',   'Sanity Check',   '2026-08-29 01:00:00' UNION ALL
+    SELECT 'seed_nullpointer',  'Strings Only',   '2025-08-15 05:00:00' UNION ALL
+    SELECT 'seed_nullpointer',  'Cookie Monster', '2025-08-18 22:00:00' UNION ALL
+    SELECT 'seed_nullpointer',  'SSRF Me',        '2026-09-01 10:00:00' UNION ALL
+    SELECT 'seed_nullpointer',  'RSA Small e',    '2026-09-03 15:00:00' UNION ALL
+    SELECT 'seed_byteforce',    'Sanity Check',   '2026-08-29 00:30:00' UNION ALL
+    SELECT 'seed_byteforce',    'RSA Small e',    '2026-08-30 12:00:00' UNION ALL
+    SELECT 'seed_byteforce',    'SSRF Me',        '2026-09-04 09:00:00' UNION ALL
+    SELECT 'seed_zerotrace',    'Ret2Win',        '2024-06-14 21:00:00' UNION ALL
+    SELECT 'seed_zerotrace',    'PCAP Hunt',      '2025-08-21 07:00:00' UNION ALL
+    SELECT 'seed_zerotrace',    'Strings Only',   '2025-08-22 23:00:00' UNION ALL
+    SELECT 'seed_packetstorm',  'Sanity Check',   '2026-08-29 02:00:00' UNION ALL
+    SELECT 'seed_packetstorm',  'XOR Party',      '2024-06-15 12:00:00'
+) v
+JOIN users u ON u.username = v.username
+JOIN challenges c ON c.name = v.challenge;
+
+INSERT INTO event_participants (event_id, user_id)
+SELECT DISTINCT c.event_id, s.user_id
+FROM solves s JOIN challenges c ON c.id = s.challenge_id
+JOIN users u ON u.id = s.user_id
+WHERE u.username LIKE 'seed\_%';
