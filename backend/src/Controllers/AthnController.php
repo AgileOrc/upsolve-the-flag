@@ -7,6 +7,7 @@ use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Env;
+use App\Core\Mailer;
 
 use PDOException;
 
@@ -166,11 +167,13 @@ final class AthnController {
         $email = strtolower($email);
 
         $conn = Database::connection();
-        $stmt = $conn->prepare('SELECT id FROM users WHERE email = ?');
+        $stmt = $conn->prepare('SELECT id, username FROM users WHERE email = ?');
         $stmt->execute([$email]);
-        $userId = $stmt->fetchColumn();
+        $user = $stmt->fetch();
 
-        if ($userId !== false) {
+        if ($user !== false) {
+            $userId = $user['id'];
+
             // delete expired token
             $stmt = $conn->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL');
             $stmt->execute([$userId]);
@@ -181,7 +184,23 @@ final class AthnController {
 
             $link = rtrim(Env::get('APP_URL', 'http://localhost'), '/') . '/frontend/src/pages/resetPassword.php?token=' . $token;
 
-            // error_log("password reset link for user $userId: $link");
+            $safeName = htmlspecialchars($user['username'], ENT_QUOTES, 'UTF-8');
+            $safeLink = htmlspecialchars($link, ENT_QUOTES, 'UTF-8');
+
+            $html = <<<HTML
+                <p>Hi {$safeName},</p>
+                <p>We received a request to reset your Upsolve the Flag password.
+                Click the link below to choose a new one. This link expires in 30 minutes and can only be used once.</p>
+                <p><a href="{$safeLink}">Reset my password</a></p>
+                <p>If you didn't request this, you can safely ignore this email.</p>
+                HTML;
+            $text = "Hi {$user['username']},\n\n"
+                . "Reset your Upsolve the Flag password using this link (expires in 30 minutes, single use):\n"
+                . "$link\n\n"
+                . "If you didn't request this, you can ignore this email.";
+
+            // Failure is only logged: the response stays identical so it can't reveal whether the email exists.
+            Mailer::send($email, 'Reset your Upsolve the Flag password', $html, $text);
         }
 
         return ['message' => 'If the email is registered, a reset link has been sent'];
