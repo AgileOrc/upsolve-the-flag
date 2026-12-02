@@ -81,6 +81,36 @@ CREATE TABLE IF NOT EXISTS submissions (
     CONSTRAINT fk_sub_ch FOREIGN KEY (challenge_id) REFERENCES challenges(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS writeups (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    challenge_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    title VARCHAR(120) NOT NULL,
+    overview TEXT NOT NULL,
+    solve_script MEDIUMTEXT NOT NULL,
+    flag VARCHAR(256) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_wu_user_challenge (user_id, challenge_id),
+    INDEX idx_wu_challenge (challenge_id),
+    CONSTRAINT fk_wu_challenge FOREIGN KEY (challenge_id) REFERENCES challenges(id) ON DELETE CASCADE,
+    CONSTRAINT fk_wu_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS writeup_comments (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    writeup_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    parent_id INT UNSIGNED NULL,
+    body VARCHAR(1000) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_wc_writeup (writeup_id, created_at),
+    INDEX idx_wc_rate (user_id, created_at),
+    CONSTRAINT fk_wc_writeup FOREIGN KEY (writeup_id) REFERENCES writeups(id) ON DELETE CASCADE,
+    CONSTRAINT fk_wc_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_wc_parent FOREIGN KEY (parent_id) REFERENCES writeup_comments(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =====================================================================
 -- DUMMY DATA (local development / demo only)
 -- =====================================================================
@@ -158,19 +188,18 @@ FROM solves s JOIN challenges c ON c.id = s.challenge_id
 JOIN users u ON u.id = s.user_id
 WHERE u.username LIKE 'seed\_%';
 
--- every seeded solve also has a correct submission
-INSERT INTO submissions (user_id, challenge_id, is_correct, submitted_at)
-SELECT user_id, challenge_id, 1, solved_at
-FROM solves
-WHERE user_id IN (SELECT id FROM users WHERE username LIKE 'seed\_%');
+INSERT IGNORE INTO writeups (challenge_id, user_id, title, overview, solve_script, flag)
+SELECT c.id, u.id,
+       'Baby SQLi: bypass walkthrough',
+       'Halaman login menyimpan sesuatu yang tidak terlihat. Langkah pertama adalah memahami bagaimana input diproses oleh server.',
+       'payload: admin''-- -',
+       'flag{seed_1}'
+FROM challenges c JOIN users u ON u.username = 'seed_rootaccess'
+WHERE c.name = 'Baby SQLi';
 
--- a few wrong attempts for seed_demo
-INSERT INTO submissions (user_id, challenge_id, is_correct, submitted_at)
-SELECT u.id, c.id, 0, v.t
-FROM (
-    SELECT 'Ret2Win'   AS ch, '2024-06-11 08:00:00' AS t UNION ALL
-    SELECT 'SSRF Me',         '2026-08-30 09:00:00' UNION ALL
-    SELECT 'Baby SQLi',       '2024-06-11 08:30:00'
-) v
-JOIN users u ON u.username = 'seed_demo'
-JOIN challenges c ON c.name = v.ch;
+INSERT INTO writeup_comments (writeup_id, user_id, parent_id, body)
+SELECT w.id, u.id, NULL, 'Penjelasannya jelas, terima kasih'
+FROM writeups w JOIN users u ON u.username = 'seed_demo'
+ORDER BY w.id LIMIT 1;
+
+

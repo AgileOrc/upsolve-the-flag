@@ -10,7 +10,7 @@ use App\Core\Session;
 
 final class ChallengesController
 {
-    private const CATEGORIES = ['web', 'pwn', 'crypto', 'reverse', 'forensics', 'misc'];
+    private const CATEGORIES = ['web', 'pwn', 'crypto', 'rev', 'forensics', 'misc'];
     private const MAX_WRONG_PER_MINUTE = 10;
 
     // GET /api/events/{id}/challenges?category=web
