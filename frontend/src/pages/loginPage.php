@@ -75,7 +75,7 @@ if (empty($_SESSION['csrf'])) {
             <!-- Login Form -->
             <div id="form-error" class="auth-error" role="alert" hidden></div>
 
-            <form id="login-form">
+            <form id="login-form" method="POST">
 
                 <!-- EMAIL -->
                 <div class="form-group">
@@ -141,6 +141,7 @@ if (empty($_SESSION['csrf'])) {
       const body = {
         email: form.elements['email'].value,
         password: form.elements['password'].value,
+        remember: form.elements['remember-me'].checked,
       };
 
       try {
