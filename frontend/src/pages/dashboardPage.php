@@ -42,18 +42,18 @@ if (!isset($_SESSION['userID'])) {
             <div class="col-12 col-lg">
                 <label class="db-search">
                     <i class="bi bi-search"></i>
-                    <input type="search" id="dbSearch" placeholder="Find events name..." aria-label="Cari nama event">
+                    <input type="search" id="db-search" placeholder="Find events name..." aria-label="Cari nama event">
                 </label>
             </div>
             <div class="col-6 col-lg-auto">
-                <select id="dbSortPop" class="form-select db-select" aria-label="Urutkan berdasarkan popularitas">
+                <select id="dbSortPop" class="form-select db-select" aria-label="Sort by popularity">
                     <option value="">Sort by popularity</option>
                     <option value="desc">Most players</option>
                     <option value="asc">Fewest players</option>
                 </select>
             </div>
             <div class="col-6 col-lg-auto">
-                <select id="dbSortYear" class="form-select db-select" aria-label="Urutkan berdasarkan tahun">
+                <select id="dbSortYear" class="form-select db-select" aria-label="Sort by year">
                     <option value="">Sort by year</option>
                     <option value="desc">Newest first</option>
                     <option value="asc">Oldest first</option>
