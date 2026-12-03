@@ -2,10 +2,10 @@
 
 session_start();
 
-// if (!isset($_SESSION['userID'])) {
-//     header('Location: loginPage.php');
-//     exit();
-// }
+if (!isset($_SESSION['userID'])) {
+    header('Location: loginPage.php');
+    exit();
+}
 
 ?>
 

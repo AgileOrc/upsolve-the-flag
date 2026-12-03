@@ -2,10 +2,10 @@
 
 session_start();
 
-// if (!isset($_SESSION['userID'])) {
-//     header('Location: loginPage.php');
-//     exit();
-// }
+if (!isset($_SESSION['userID'])) {
+    header('Location: loginPage.php');
+    exit();
+}
 
 $events = [
     ['id' => 1, 'name' => 'Hacktrace Independence Day Competition 2024', 'img' => 'Hacktrace Independence Day Competition 2024.png', 'players' => 272, 'year' => 2024, 'start' => 'Mon, 08 Jun 2024, 09:00 GMT+07:00', 'end' => 'Mon, 15 Jun 2024, 09:00 GMT+07:00'],
