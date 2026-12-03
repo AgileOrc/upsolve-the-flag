@@ -30,8 +30,8 @@ if (!isset($_SESSION['userID'])) {
     
     $events = [
         ['id' => 1, 'name' => 'Hacktrace Independence Day Competition 2024', 'img' => 'Hacktrace Independence Day Competition 2024.png', 'players' => 272, 'year' => 2024, 'start' => 'Mon, 08 Jun 2024, 09:00 GMT+07:00', 'end' => 'Mon, 15 Jun 2024, 09:00 GMT+07:00'],
-        ['id' => 2, 'name' => 'Hacktrace Independence Day Competition 2025', 'img' => 'Hacktrace Independence Day Competition 2025.png', 'players' => 272, 'year' => 2025, 'start' => 'Fri, 15 Aug 2025, 08:00 GMT+07:00', 'end' => 'Sun, 22 Aug 2025, 08:00 GMT+07:00'],
-        ['id' => 3, 'name' => 'COMPFEST 18', 'img' => 'COMPFEST 18.png', 'players' => 272, 'year' => 2026, 'start' => 'Sat, 29 Aug 2026, 23:59 WIB', 'end' => 'Sat, 5 Sep 2026, 23:59 WIB'],
+        ['id' => 2, 'name' => 'Hacktrace Independence Day Competition 2025', 'img' => 'Hacktrace Independence Day Competition 2025.png', 'players' => 27, 'year' => 2025, 'start' => 'Fri, 15 Aug 2025, 08:00 GMT+07:00', 'end' => 'Sun, 22 Aug 2025, 08:00 GMT+07:00'],
+        ['id' => 3, 'name' => 'COMPFEST 18', 'img' => 'COMPFEST 18.png', 'players' => 2720, 'year' => 2026, 'start' => 'Sat, 29 Aug 2026, 23:59 WIB', 'end' => 'Sat, 5 Sep 2026, 23:59 WIB'],
     ];
     $h = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     ?>
@@ -46,14 +46,14 @@ if (!isset($_SESSION['userID'])) {
                 </label>
             </div>
             <div class="col-6 col-lg-auto">
-                <select id="dbSortPop" class="form-select db-select" aria-label="Urutkan berdasarkan popularitas">
+                <select id="dbSortPop" class="form-select db-select" aria-label="Sort by popularity">
                     <option value="">Sort by popularity</option>
                     <option value="desc">Most players</option>
                     <option value="asc">Fewest players</option>
                 </select>
             </div>
             <div class="col-6 col-lg-auto">
-                <select id="dbSortYear" class="form-select db-select" aria-label="Urutkan berdasarkan tahun">
+                <select id="dbSortYear" class="form-select db-select" aria-label="Sort by year">
                     <option value="">Sort by year</option>
                     <option value="desc">Newest first</option>
                     <option value="asc">Oldest first</option>
@@ -99,7 +99,7 @@ if (!isset($_SESSION['userID'])) {
             <?php endforeach; ?>
         </div>
 
-        <p id="dbEmpty" class="text-center db-muted py-5 d-none">Tidak ada event yang cocok. Coba kata kunci lain.</p>
+        <p id="dbEmpty" class="text-center db-muted py-5 d-none">No events match. Try another keyword.</p>
     </main>
 
     <!-- Footer -->
