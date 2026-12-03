@@ -8,6 +8,7 @@ use App\Controllers\EventsController;
 use App\Controllers\ProfileController;
 use App\Controllers\ScoreboardController;
 use App\Controllers\SubmissionsController;
+use App\Controllers\TeamsController;
 use App\Controllers\WriteupCommentsController;
 use App\Controllers\WriteupsController;
 use App\Middleware\Cors;
@@ -52,3 +53,13 @@ $router->delete('/api/writeups/{id}',     [WriteupsController::class, 'destroy']
 $router->get('/api/writeups/{id}/comments',  [WriteupCommentsController::class, 'index']);
 $router->post('/api/writeups/{id}/comments', [WriteupCommentsController::class, 'store'], [new RequireLogin()]);
 $router->delete('/api/comments/{id}',        [WriteupCommentsController::class, 'destroy'], [new RequireLogin()]);
+
+// teams (one team per user, max 5 members)
+$router->get('/api/teams/me',                    [TeamsController::class, 'me'],             [new RequireLogin()]);
+$router->post('/api/teams',                      [TeamsController::class, 'create'],         [new RequireLogin()]);
+$router->post('/api/teams/join',                 [TeamsController::class, 'join'],           [new RequireLogin()]);
+$router->put('/api/teams/me',                    [TeamsController::class, 'update'],         [new RequireLogin()]);
+$router->post('/api/teams/me/invite-code',       [TeamsController::class, 'regenerateCode'], [new RequireLogin()]);
+$router->post('/api/teams/me/leave',             [TeamsController::class, 'leave'],          [new RequireLogin()]);
+$router->delete('/api/teams/me',                 [TeamsController::class, 'disband'],        [new RequireLogin()]);
+$router->delete('/api/teams/me/members/{userId}', [TeamsController::class, 'kick'],          [new RequireLogin()]);
