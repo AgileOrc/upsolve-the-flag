@@ -2,10 +2,10 @@
 
 session_start();
 
-if (!isset($_SESSION['userID'])) {
-    header('Location: loginPage.php');
-    exit();
-}
+// if (!isset($_SESSION['userID'])) {
+//     header('Location: loginPage.php');
+//     exit();
+// }
 
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
