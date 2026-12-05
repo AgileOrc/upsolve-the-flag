@@ -8,3 +8,4 @@ env/
 frontend/node_modules
 mock/
 vendor/
+uploads/
