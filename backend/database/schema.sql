@@ -177,7 +177,13 @@ INSERT INTO users (username, email, password_hash) VALUES
     ('seed_byteforce',    'seed_byteforce@example.test',    '!'),
     ('seed_zerotrace',    'seed_zerotrace@example.test',    '!'),
     ('seed_packetstorm',  'seed_packetstorm@example.test',  '!'),
-    ('seed_demo',         'seed_demo@example.test',         '$2y$10$5sCzxhF3Pq.njqqhhDzBLuopbLIJs7PUPXJiHmnDLE1G8MtnCwxXK');
+    ('seed_demo',         'seed_demo@example.test',         '$2y$10$5sCzxhF3Pq.njqqhhDzBLuopbLIJs7PUPXJiHmnDLE1G8MtnCwxXK'),
+    ('seed_hexhunter',    'seed_hexhunter@example.test',    '!'),
+    ('seed_bitflipper',   'seed_bitflipper@example.test',   '!'),
+    ('seed_stacksmash',   'seed_stacksmash@example.test',   '!'),
+    ('seed_ropchain',     'seed_ropchain@example.test',     '!'),
+    ('seed_kernelpanic',  'seed_kernelpanic@example.test',  '!'),
+    ('seed_shellshock',   'seed_shellshock@example.test',   '!');
 
 -- helper: solve(username, challenge name, timestamp)
 INSERT INTO solves (user_id, challenge_id, solved_at)
@@ -208,7 +214,22 @@ FROM (
     SELECT 'seed_demo',         'Baby SQLi',      '2024-06-11 09:00:00' UNION ALL
     SELECT 'seed_demo',         'Cookie Monster', '2025-08-19 13:00:00' UNION ALL
     SELECT 'seed_demo',         'XOR Party',      '2024-06-13 17:00:00' UNION ALL
-    SELECT 'seed_demo',         'PCAP Hunt',      '2025-08-22 10:00:00'
+    SELECT 'seed_demo',         'PCAP Hunt',      '2025-08-22 10:00:00' UNION ALL
+    SELECT 'seed_hexhunter',    'Baby SQLi',      '2024-06-09 11:00:00' UNION ALL
+    SELECT 'seed_hexhunter',    'Cookie Monster', '2025-08-17 14:00:00' UNION ALL
+    SELECT 'seed_hexhunter',    'RSA Small e',    '2026-08-31 09:00:00' UNION ALL
+    SELECT 'seed_bitflipper',   'Baby SQLi',      '2024-06-08 09:00:00' UNION ALL
+    SELECT 'seed_bitflipper',   'Cookie Monster', '2025-08-18 08:00:00' UNION ALL
+    SELECT 'seed_bitflipper',   'RSA Small e',    '2026-09-01 13:00:00' UNION ALL
+    SELECT 'seed_stacksmash',   'XOR Party',      '2024-06-10 19:00:00' UNION ALL
+    SELECT 'seed_stacksmash',   'Sanity Check',   '2026-08-29 00:10:00' UNION ALL
+    SELECT 'seed_ropchain',     'Strings Only',   '2025-08-16 10:00:00' UNION ALL
+    SELECT 'seed_ropchain',     'SSRF Me',        '2026-08-30 17:00:00' UNION ALL
+    SELECT 'seed_kernelpanic',  'Heap Notes',     '2026-08-29 20:00:00' UNION ALL
+    SELECT 'seed_kernelpanic',  'RSA Small e',    '2026-08-30 15:00:00' UNION ALL
+    SELECT 'seed_shellshock',   'Sanity Check',   '2026-08-29 00:05:00' UNION ALL
+    SELECT 'seed_shellshock',   'SSRF Me',        '2026-08-30 08:00:00' UNION ALL
+    SELECT 'seed_shellshock',   'RSA Small e',    '2026-08-30 16:00:00'
 ) v
 JOIN users u ON u.username = v.username
 JOIN challenges c ON c.name = v.challenge;
@@ -241,5 +262,31 @@ INSERT INTO team_members (user_id, team_id)
 SELECT u.id, t.id
 FROM users u JOIN teams t ON t.name = 'RootAccess'
 WHERE u.username IN ('seed_rootaccess', 'seed_cyberphantom', 'seed_nullpointer', 'seed_byteforce');
+
+-- more teams for the per-event team scoreboard
+-- (seed_demo stays team-less so the demo account can try Create / Join Team)
+INSERT INTO teams (name, description, invite_code, captain_id)
+SELECT v.name, v.description, v.invite_code, u.id
+FROM (
+    SELECT 'PacketCrew'  AS name, 'Forensics and network nerds.'   AS description, 'UPS-PKT3CRW8' AS invite_code, 'seed_zerotrace'   AS captain UNION ALL
+    SELECT 'ByteBandits',          'We steal points, not bytes.',                   'UPS-BYT7BNDT',                 'seed_bitflipper'  UNION ALL
+    SELECT 'NullSec',              'New team, first event: COMPFEST 18.',           'UPS-NLLSEC26',                 'seed_kernelpanic'
+) v
+JOIN users u ON u.username = v.captain;
+
+INSERT INTO team_members (user_id, team_id)
+SELECT u.id, t.id
+FROM (
+    SELECT 'seed_zerotrace'   AS username, 'PacketCrew'  AS team UNION ALL
+    SELECT 'seed_packetstorm',              'PacketCrew'          UNION ALL
+    SELECT 'seed_hexhunter',                'PacketCrew'          UNION ALL
+    SELECT 'seed_bitflipper',               'ByteBandits'         UNION ALL
+    SELECT 'seed_stacksmash',               'ByteBandits'         UNION ALL
+    SELECT 'seed_ropchain',                 'ByteBandits'         UNION ALL
+    SELECT 'seed_kernelpanic',              'NullSec'             UNION ALL
+    SELECT 'seed_shellshock',               'NullSec'
+) v
+JOIN users u ON u.username = v.username
+JOIN teams t ON t.name = v.team;
 
 
