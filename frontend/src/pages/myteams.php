@@ -56,7 +56,7 @@ function redirectTeams(?string $flash = null): never {
     if ($flash !== null) {
         $_SESSION['teams_flash'] = $flash;
     }
-    header('Location: teamsPage.php');
+    header('Location: myteams.php');
     exit();
 }
 
