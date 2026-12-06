@@ -36,10 +36,15 @@ $router->get('/api/events/{id}/scoreboard', [ScoreboardController::class, 'event
 // challenges
 $router->get('/api/events/{id}/challenges',  [ChallengesController::class, 'index']);
 $router->get('/api/challenges/{id}',         [ChallengesController::class, 'show']);
+$router->get('/api/challenges/{id}/file',    [ChallengesController::class, 'download'], [new RequireLogin()]);
 $router->post('/api/challenges/{id}/submit', [ChallengesController::class, 'submit'], [new RequireLogin()]);
 
 // profile & submission history
-$router->get('/api/profile',     [ProfileController::class, 'show'],     [new RequireLogin()]);
+$router->get('/api/profile',                  [ProfileController::class, 'show'],                [new RequireLogin()]);
+$router->patch('/api/profile',                [ProfileController::class, 'update'],              [new RequireLogin()]);
+$router->delete('/api/profile',               [ProfileController::class, 'destroy'],             [new RequireLogin()]);
+$router->patch('/api/profile/password',       [ProfileController::class, 'changePassword'],      [new RequireLogin()]);
+$router->patch('/api/profile/notifications',  [ProfileController::class, 'updateNotifications'], [new RequireLogin()]);
 $router->get('/api/submissions', [SubmissionsController::class, 'index'], [new RequireLogin()]);
 
 // write-ups

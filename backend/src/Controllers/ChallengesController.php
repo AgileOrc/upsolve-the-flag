@@ -12,6 +12,7 @@ final class ChallengesController
 {
     private const CATEGORIES = ['web', 'pwn', 'crypto', 'rev', 'forensics', 'misc'];
     private const MAX_WRONG_PER_MINUTE = 10;
+    private const STORAGE_DIR = __DIR__ . '/../../storage';
 
     // GET /api/events/{id}/challenges?category=web
     public function index(Request $request): array
@@ -62,7 +63,7 @@ final class ChallengesController
 
         $stmt = Database::connection()->prepare(
             'SELECT c.id, c.event_id, c.name, c.category, c.points, c.description,
-                    (c.file_path IS NOT NULL) AS has_file,
+                    c.file_path,
                     EXISTS(SELECT 1 FROM solves s WHERE s.challenge_id = c.id AND s.user_id = :uid) AS solved
              FROM challenges c WHERE c.id = :id'
         );
@@ -81,7 +82,8 @@ final class ChallengesController
             'category' => $c['category'],
             'points' => (int) $c['points'],
             'description' => $c['description'],
-            'has_file' => (bool) $c['has_file'],
+            'has_file' => $c['file_path'] !== null,
+            'file_name' => $c['file_path'] !== null ? basename($c['file_path']) : null,
             'solved' => (bool) $c['solved'],
         ];
     }
@@ -132,6 +134,41 @@ final class ChallengesController
         }
 
         return ['correct' => false, 'message' => 'Wrong flag'];
+    }
+
+    // GET /api/challenges/{id}/file   streams the attachment stored under backend/storage
+    public function download(Request $request): never
+    {
+        $id = $this->intParam($request, 'id', 'Invalid challenge id');
+
+        $stmt = Database::connection()->prepare('SELECT file_path FROM challenges WHERE id = ?');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            Response::json(['error' => 'Challenge not found'], 404);
+        }
+        if ($row['file_path'] === null || $row['file_path'] === '') {
+            Response::json(['error' => 'This challenge has no attachment'], 404);
+        }
+
+        // resolve against the storage root and refuse anything that escapes it (../, absolute paths, symlinks)
+        $root = realpath(self::STORAGE_DIR);
+        $file = realpath(self::STORAGE_DIR . '/' . ltrim((string) $row['file_path'], '/\\'));
+        if ($root === false || $file === false || !is_file($file)
+            || !str_starts_with($file, $root . DIRECTORY_SEPARATOR)) {
+            Response::json(['error' => 'File not available'], 404);
+        }
+
+        $name = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($file)) ?: 'attachment';
+
+        header_remove('X-Powered-By');
+        header('Content-Type: application/octet-stream');
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Content-Length: ' . (string) filesize($file));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store');
+        readfile($file);
+        exit;
     }
 
     private function intParam(Request $request, string $key, string $error): int
