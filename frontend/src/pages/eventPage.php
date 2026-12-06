@@ -7,65 +7,17 @@ if (!isset($_SESSION['userID'])) {
     exit();
 }
 
-$events = [
-    ['id' => 1, 'name' => 'Hacktrace Independence Day Competition 2024', 'img' => 'Hacktrace Independence Day Competition 2024.png', 'players' => 272, 'year' => 2024, 'start' => 'Mon, 08 Jun 2024, 09:00 GMT+07:00', 'end' => 'Mon, 15 Jun 2024, 09:00 GMT+07:00'],
-    ['id' => 2, 'name' => 'Hacktrace Independence Day Competition 2025', 'img' => 'Hacktrace Independence Day Competition 2025.png', 'players' => 27, 'year' => 2025, 'start' => 'Fri, 15 Aug 2025, 08:00 GMT+07:00', 'end' => 'Sun, 22 Aug 2025, 08:00 GMT+07:00'],
-    ['id' => 3, 'name' => 'COMPFEST 18', 'img' => 'COMPFEST 18.png', 'players' => 2720, 'year' => 2026, 'start' => 'Sat, 29 Aug 2026, 23:59 WIB', 'end' => 'Sat, 5 Sep 2026, 23:59 WIB'],
-];
-
-$eventId = (int)($_GET['id'] ?? 0);
-$event = array_column($events, null, 'id')[$eventId] ?? null;
-
-if (!$event) {
+$eventId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+if (!$eventId) {
     header('Location: dashboardPage.php');
     exit();
 }
 
-$allChallenges = [
-    // Hacktrace 2024
-    1 => [
-        ['id' => 1, 'name' => 'Secret Login', 'category' => 'Web', 'difficulty' => 'Easy', 'points' => 500, 'solves' => 23, 'solved' => true, 'author' => 'nama_pembuat', 'description' => 'Halaman login ini menyimpan sesuatu yang tidak seharusnya terlihat. Temukan cara masuk sebagai admin dan ambil flagnya.', 'file' => 'source.zip', 'instance' => '#'],
-        ['id' => 2, 'name' => "Caesar's cousin", 'category' => 'Crypto', 'difficulty' => 'Easy', 'points' => 200, 'solves' => 0, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Deskripsi challenge.', 'file' => null, 'instance' => null],
-        ['id' => 3, 'name' => 'Hidden packet', 'category' => 'Forensics', 'difficulty' => 'Medium', 'points' => 400, 'solves' => 0, 'solved' => true, 'author' => 'nama_pembuat', 'description' => 'Deskripsi challenge.', 'file' => null, 'instance' => null],
-        ['id' => 4, 'name' => 'Buffer Jump', 'category' => 'Pwn', 'difficulty' => 'Hard', 'points' => 700, 'solves' => 0, 'solved' => true, 'author' => 'nama_pembuat', 'description' => 'Deskripsi challenge.', 'file' => null, 'instance' => null],
-        ['id' => 5, 'name' => 'Crackme 1', 'category' => 'Reverse', 'difficulty' => 'Medium', 'points' => 300, 'solves' => 0, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Deskripsi challenge.', 'file' => null, 'instance' => null],
-        ['id' => 6, 'name' => 'Welcome Flag', 'category' => 'Misc', 'difficulty' => 'Easy', 'points' => 50, 'solves' => 0, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Deskripsi challenge.', 'file' => null, 'instance' => null],
-        ['id' => 7, 'name' => 'Cookie Monster', 'category' => 'Web', 'difficulty' => 'Easy', 'points' => 250, 'solves' => 0, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Deskripsi challenge.', 'file' => null, 'instance' => null],
-        ['id' => 8, 'name' => 'Easy RSA', 'category' => 'Crypto', 'difficulty' => 'Easy', 'points' => 300, 'solves' => 0, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Deskripsi challenge.', 'file' => null, 'instance' => null],
-    ],
+$categories = ['all' => 'All', 'web' => 'Web', 'crypto' => 'Crypto', 'forensics' => 'Forensics', 'pwn' => 'Pwn', 'rev' => 'Reverse', 'misc' => 'Misc'];
 
-    // Hacktrace 2025
-    2 => [
-        ['id' => 9, 'name' => 'SQL Playground', 'category' => 'Web', 'difficulty' => 'Medium', 'points' => 300, 'solves' => 11, 'solved' => true, 'author' => 'nama_pembuat', 'description' => 'Form pencarian ini terlalu percaya sama input pengguna. Cari data yang disembunyikan.', 'file' => null, 'instance' => '#'],
-        ['id' => 10, 'name' => 'XOR Party', 'category' => 'Crypto', 'difficulty' => 'Easy', 'points' => 150, 'solves' => 19, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Pesan ini dienkripsi dengan XOR memakai key yang pendek.', 'file' => 'cipher.txt', 'instance' => null],
-        ['id' => 11, 'name' => 'Deleted Memories', 'category' => 'Forensics', 'difficulty' => 'Medium', 'points' => 350, 'solves' => 7, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Ada file yang sudah dihapus dari disk image ini. Pulihkan isinya.', 'file' => 'disk.zip', 'instance' => null],
-        ['id' => 12, 'name' => 'Format Fun', 'category' => 'Pwn', 'difficulty' => 'Hard', 'points' => 600, 'solves' => 2, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Program ini mencetak input kamu apa adanya. Manfaatkan itu.', 'file' => 'format.zip', 'instance' => '#'],
-        ['id' => 13, 'name' => 'Sanity Check', 'category' => 'Misc', 'difficulty' => 'Easy', 'points' => 50, 'solves' => 27, 'solved' => true, 'author' => 'nama_pembuat', 'description' => 'Baca peraturan lomba dengan teliti.', 'file' => null, 'instance' => null],
-    ],
-
-    // COMPFEST 18
-    3 => [
-        ['id' => 14, 'name' => 'Token Trouble', 'category' => 'Web', 'difficulty' => 'Medium', 'points' => 400, 'solves' => 184, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Sistem login ini memakai token yang verifikasinya kurang ketat.', 'file' => 'source.zip', 'instance' => '#'],
-        ['id' => 15, 'name' => 'Static Page', 'category' => 'Web', 'difficulty' => 'Easy', 'points' => 100, 'solves' => 1530, 'solved' => true, 'author' => 'nama_pembuat', 'description' => 'Kelihatannya cuma halaman statis. Yakin?', 'file' => null, 'instance' => '#'],
-        ['id' => 16, 'name' => 'Twin Primes', 'category' => 'Crypto', 'difficulty' => 'Medium', 'points' => 450, 'solves' => 96, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Dua bilangan prima yang terlalu berdekatan bisa jadi masalah.', 'file' => 'rsa.zip', 'instance' => null],
-        ['id' => 17, 'name' => 'Packet Whisper', 'category' => 'Forensics', 'difficulty' => 'Easy', 'points' => 200, 'solves' => 642, 'solved' => true, 'author' => 'nama_pembuat', 'description' => 'Ada percakapan rahasia di dalam capture jaringan ini.', 'file' => 'capture.zip', 'instance' => null],
-        ['id' => 18, 'name' => 'Heap of Trouble', 'category' => 'Pwn', 'difficulty' => 'Hard', 'points' => 800, 'solves' => 8, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Aplikasi catatan ini kurang hati-hati mengelola memori.', 'file' => 'heap.zip', 'instance' => '#'],
-        ['id' => 19, 'name' => 'Obfuscated', 'category' => 'Reverse', 'difficulty' => 'Hard', 'points' => 650, 'solves' => 31, 'solved' => false, 'author' => 'nama_pembuat', 'description' => 'Kodenya sengaja dibuat ruwet. Temukan input yang benar.', 'file' => 'binary.zip', 'instance' => null],
-    ],
-];
-
-$challenges = $allChallenges[$eventId] ?? [];
-
-$categories = ['All', 'Web', 'Crypto', 'Forensics', 'Pwn', 'Reverse', 'Misc'];
-
-$points = array_sum(array_column(array_filter($challenges, fn($c) => $c['solved']), 'points'));
-
-$h = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-
-$date = fn($s) => implode(',', array_slice(explode(',', $s), 0, 2));
+$h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 
 ?>
-
 
 <!DOCTYPE html>
 <html lang='en'>
@@ -94,14 +46,11 @@ $date = fn($s) => implode(',', array_slice(explode(',', $s), 0, 2));
                 </div>
 
                 <div>
-                    <h1 class="ev-title">
-                        <?= $h($event['name']) ?>
+                    <h1 class="ev-title" id="evTitle">
+                        <span class="pf-skeleton" style="width: 260px;"></span>
                     </h1>
 
-                    <p class="ev-meta mb-0">
-                        <?= $h($date($event['start'])) ?> - <?= $h($date($event['end'])) ?>
-                        &middot; <?= (int)$event['players'] ?> players joined
-                    </p>
+                    <p class="ev-meta mb-0" id="evMeta"></p>
                 </div>
 
                 <!-- Points -->
@@ -110,18 +59,16 @@ $date = fn($s) => implode(',', array_slice(explode(',', $s), 0, 2));
                         Your Points
                     </div>
 
-                    <div class="ev-score">
-                        <?= (int)$points ?>
-                    </div>
+                    <div class="ev-score" id="evScore">0</div>
                 </div>
             </div>
 
             <!-- Filter Category -->
             <div class="d-flex flex-wrap gap-2 mb-4" id="evFilters">
-                <?php foreach ($categories as $cat): ?>
+                <?php foreach ($categories as $key => $label): ?>
 
-                    <button type="button" class="ev-filter <?= $cat === 'All' ? 'active' : '' ?>" data-filter="<?= $h($cat) ?>">
-                        <?= $h($cat) ?>
+                    <button type="button" class="ev-filter <?= $key === 'all' ? 'active' : '' ?>" data-filter="<?= $h($key) ?>">
+                        <?= $h($label) ?>
                     </button>
 
                 <?php endforeach; ?>
@@ -130,35 +77,13 @@ $date = fn($s) => implode(',', array_slice(explode(',', $s), 0, 2));
             <!-- Challenge Cards -->
             <div class="row g-4" id="evList">
                 
-                <?php foreach ($challenges as $c): ?>
-                    
-                    <div class="col-12 col-sm-6 col-lg-3 ev-item" data-category="<?= $h($c['category']) ?>">
-                        <button type="button" class="ev-card <?= $c['solved'] ? 'is-solved' : '' ?>" data-id="<?= (int)$c['id'] ?>" data-bs-toggle="modal" data-bs-target="#evModal">
-                            <span class="ev-badge ev-cat-<?= $h(strtolower($c['category'])) ?>">
-                                <?= $h($c['category']) ?>
-                            </span>
-
-                            <span class="ev-name">
-                                <?= $h($c['name']) ?>
-                            </span>
-
-                            <span class="ev-card-foot">
-                                <span class="ev-points">
-                                    <?= (int)$c['points'] ?> pts
-                                </span>
-
-                                <span class="ev-status">
-                                    <?= $c['solved'] ? 'Solved' : 'Unsolved' ?>
-                                </span>
-                            </span>
-                        </button>
-                    </div>
-                <?php endforeach; ?>
         
             </div>
-            <p id="evEmpty" class="text-center ev-meta py-5 <?= $challenges ? 'd-none' : '' ?>">
+            <p id="evLoading" class="text-center ev-meta py-5">Loading challenges...</p>
+            <p id="evEmpty" class="text-center ev-meta py-5 d-none">
                 There are no challenges in this category yet.
             </p>
+            <p id="evError" class="auth-error d-none" role="alert"></p>
         </main>
 
         <!-- Pop-up Detail Event -->
@@ -174,7 +99,7 @@ $date = fn($s) => implode(',', array_slice(explode(',', $s), 0, 2));
                         </div>
 
                         <h2 class="h4 fw-bold" id="evModalName"></h2>
-                        <p>
+                        <p id="evModalAuthorRow">
                             Author: <span id="evModalAuthor"></span>
                         </p>
 
@@ -206,7 +131,7 @@ $date = fn($s) => implode(',', array_slice(explode(',', $s), 0, 2));
                             </div>
 
                             <div class="d-flex flex-wrap gap-2 mb-3">
-                                <a class="btn btn-outline-secondary text-light" id="evModalFile" download>
+                                <a class="btn btn-outline-secondary text-light" id="evModalFile" rel="noopener">
                                     <i class="bi bi-download"></i> <span></span>
                                 </a>
 
@@ -217,8 +142,8 @@ $date = fn($s) => implode(',', array_slice(explode(',', $s), 0, 2));
                         </div>
 
                         <form id="evFlagForm" class="d-flex gap-3" method="POST">
-                            <input type="text" class="form-control ev-input" name="flag" placeholder="UTF{...}" aria-label="Flag" required>
-                            <button type="submit" class="btn btn-primary px-4">
+                            <input type="text" class="form-control ev-input" name="flag" placeholder="flag{...}" aria-label="Flag" maxlength="256" autocomplete="off" required>
+                            <button type="submit" class="btn btn-primary px-4" id="evFlagBtn">
                                 Submit
                             </button>
                         </form>
@@ -243,59 +168,231 @@ $date = fn($s) => implode(',', array_slice(explode(',', $s), 0, 2));
 
         <script>
         (function () {
-            const challenges = <?= json_encode($challenges, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-            const items = Array.from(document.querySelectorAll('.ev-item'));
+            const API_BASE = 'http://localhost:8000/api';
+            const EVENT_ID = <?= (int)$eventId ?>;
+            const CATEGORY_LABELS = <?= json_encode($categories, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+            // CSS badge classes use these names (style.css: .ev-cat-*)
+            const CATEGORY_CSS = { rev: 'reverse' };
+
+            const list = document.getElementById('evList');
             const filters = Array.from(document.querySelectorAll('.ev-filter'));
             const empty = document.getElementById('evEmpty');
+            const loading = document.getElementById('evLoading');
+            const errorBox = document.getElementById('evError');
             const modal = document.getElementById('evModal');
             const form = document.getElementById('evFlagForm');
             const msg = document.getElementById('evFlagMsg');
+            const flagBtn = document.getElementById('evFlagBtn');
             const $ = id => document.getElementById(id);
 
-            // Filter kategori
-            filters.forEach(btn => btn.addEventListener('click', () => {
-                const cat = btn.dataset.filter;
+            let challenges = [];
+            let items = [];
+            let activeFilter = 'all';
+            let current = null;
+            let detailSeq = 0;
+
+            async function api(path, options = {}) {
+                const res = await fetch(`${API_BASE}${path}`, {
+                    credentials: 'include',
+                    ...options,
+                    headers: { Accept: 'application/json', ...(options.headers || {}) },
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.status === 401) {
+                    window.location.href = 'loginPage.php';
+                    throw new Error('Please sign in again');
+                }
+                if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+                return data;
+            }
+
+            function errorText(err) {
+                return err instanceof TypeError ? 'Cannot reach the server' : err.message;
+            }
+
+            function formatDate(value) {
+                if (!value) return '-';
+                const d = new Date(String(value).replace(' ', 'T'));
+                if (Number.isNaN(d.getTime())) return String(value);
+                return d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            }
+
+            function label(cat) { return CATEGORY_LABELS[cat] || cat; }
+            function cssCat(cat) { return CATEGORY_CSS[cat] || cat; }
+
+            function el(tag, className, text) {
+                const node = document.createElement(tag);
+                if (className) node.className = className;
+                if (text !== undefined) node.textContent = text;
+                return node;
+            }
+
+            function renderCard(c) {
+                const col = el('div', 'col-12 col-sm-6 col-lg-3 ev-item');
+                col.dataset.category = c.category;
+
+                const btn = el('button', 'ev-card' + (c.solved ? ' is-solved' : ''));
+                btn.type = 'button';
+                btn.dataset.id = String(c.id);
+                btn.dataset.bsToggle = 'modal';
+                btn.dataset.bsTarget = '#evModal';
+
+                const foot = el('span', 'ev-card-foot');
+                foot.append(el('span', 'ev-points', `${c.points} pts`), el('span', 'ev-status', c.solved ? 'Solved' : 'Unsolved'));
+
+                btn.append(
+                    el('span', `ev-badge ev-cat-${cssCat(c.category)}`, label(c.category)),
+                    el('span', 'ev-name', c.name),
+                    foot,
+                );
+                col.appendChild(btn);
+                return col;
+            }
+
+            function renderScore() {
+                const points = challenges.filter(c => c.solved).reduce((sum, c) => sum + c.points, 0);
+                $('evScore').textContent = points.toLocaleString();
+            }
+
+            function applyFilter() {
                 let shown = 0;
-                filters.forEach(b => b.classList.toggle('active', b === btn));
-                items.forEach(el => {
-                    const ok = cat === 'All' || el.dataset.category === cat;
-                    el.classList.toggle('d-none', !ok);
+                items.forEach(item => {
+                    const ok = activeFilter === 'all' || item.dataset.category === activeFilter;
+                    item.classList.toggle('d-none', !ok);
                     if (ok) shown++;
                 });
                 empty.classList.toggle('d-none', shown > 0);
+            }
+
+            function renderList() {
+                items = challenges.map(renderCard);
+                list.replaceChildren(...items);
+                renderScore();
+                applyFilter();
+            }
+
+            filters.forEach(btn => btn.addEventListener('click', () => {
+                activeFilter = btn.dataset.filter;
+                filters.forEach(b => b.classList.toggle('active', b === btn));
+                applyFilter();
             }));
 
-            // Isi pop up sesuai kartu yang diklik
-            modal.addEventListener('show.bs.modal', e => {
-                const c = challenges.find(x => x.id === Number(e.relatedTarget.dataset.id));
+            function setFlagState(solved) {
+                form.querySelector('input[name="flag"]').disabled = solved;
+                flagBtn.disabled = solved;
+                msg.className = 'small mt-2 mb-0' + (solved ? ' text-success' : '');
+                msg.textContent = solved ? 'You already solved this challenge.' : '';
+            }
 
-                $('evModalCategory').textContent = c.category;
-                $('evModalCategory').className = 'ev-badge ev-cat-' + c.category.toLowerCase();
-                $('evModalDifficulty').textContent = c.difficulty;
-                $('evModalDifficulty').className = 'ev-badge ev-diff-' + c.difficulty.toLowerCase();
-                $('evModalName').textContent = c.name;
-                $('evModalAuthor').textContent = c.author;
-                $('evModalPoints').textContent = c.points + ' Pts';
-                $('evModalSolves').textContent = c.solves;
-                $('evModalDesc').textContent = c.description;
-
-                $('evModalAttach').classList.toggle('d-none', !c.file && !c.instance);
-                $('evModalFile').classList.toggle('d-none', !c.file);
-                if (c.file) {
-                    $('evModalFile').href = '../assets/' + encodeURIComponent(c.file);
-                    $('evModalFile').querySelector('span').textContent = c.file;
+            function fillModal(c) {
+                $('evModalCategory').textContent = label(c.category);
+                $('evModalCategory').className = 'ev-badge ev-cat-' + cssCat(c.category);
+                $('evModalDifficulty').classList.toggle('d-none', !c.difficulty);
+                if (c.difficulty) {
+                    $('evModalDifficulty').textContent = c.difficulty;
+                    $('evModalDifficulty').className = 'ev-badge ev-diff-' + String(c.difficulty).toLowerCase();
                 }
-                $('evModalInstance').classList.toggle('d-none', !c.instance);
-                if (c.instance) $('evModalInstance').href = c.instance;
+                $('evModalAuthorRow').classList.toggle('d-none', !c.author);
+                $('evModalAuthor').textContent = c.author || '';
+                $('evModalName').textContent = c.name;
+                $('evModalPoints').textContent = c.points + ' Pts';
+                $('evModalSolves').textContent = c.solve_count;
+                $('evModalDesc').textContent = c.description ?? '';
 
+                const hasFile = Boolean(c.has_file);
+                $('evModalAttach').classList.toggle('d-none', !hasFile);
+                $('evModalFile').classList.toggle('d-none', !hasFile);
+                $('evModalInstance').classList.add('d-none');
+                if (hasFile) {
+                    $('evModalFile').href = `${API_BASE}/challenges/${encodeURIComponent(c.id)}/file`;
+                    $('evModalFile').querySelector('span').textContent = c.file_name || 'Download attachment';
+                }
+            }
+
+            modal.addEventListener('show.bs.modal', e => {
+                const id = Number(e.relatedTarget?.dataset.id);
+                const base = challenges.find(x => x.id === id);
+                if (!base) return;
+
+                current = base;
                 form.reset();
-                msg.textContent = '';
+                fillModal({ ...base, description: 'Loading...', has_file: false });
+                setFlagState(base.solved);
+
+                const seq = ++detailSeq;
+                api(`/challenges/${id}`)
+                    .then(detail => {
+                        if (seq !== detailSeq) return;
+                        fillModal({ ...base, ...detail });
+                    })
+                    .catch(err => {
+                        if (seq !== detailSeq) return;
+                        $('evModalDesc').textContent = errorText(err);
+                    });
             });
 
-            form.addEventListener('submit', e => {
+            form.addEventListener('submit', async e => {
                 e.preventDefault();
-                msg.textContent = "Submit flag hasn't connected to the server yet.";
+                if (!current) return;
+                const input = form.querySelector('input[name="flag"]');
+                const flag = input.value.trim();
+                if (!flag) return;
+
+                flagBtn.disabled = true;
+                msg.className = 'small mt-2 mb-0';
+                msg.textContent = 'Checking...';
+                try {
+                    const res = await api(`/challenges/${current.id}/submit`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ flag }),
+                    });
+                    if (res.correct) {
+                        if (!current.solved) {
+                            current.solved = true;
+                            current.solve_count += 1;
+                            $('evModalSolves').textContent = current.solve_count;
+                            renderList();
+                        }
+                        setFlagState(true);
+                        msg.textContent = res.message || 'Correct flag!';
+                    } else {
+                        msg.className = 'small mt-2 mb-0 text-danger';
+                        msg.textContent = res.message || 'Wrong flag';
+                        flagBtn.disabled = false;
+                    }
+                } catch (err) {
+                    msg.className = 'small mt-2 mb-0 text-danger';
+                    msg.textContent = errorText(err);
+                    flagBtn.disabled = false;
+                }
             });
+
+            async function load() {
+                try {
+                    const [event, res] = await Promise.all([
+                        api(`/events/${EVENT_ID}`),
+                        api(`/events/${EVENT_ID}/challenges`),
+                    ]);
+                    document.title = `${event.name} | Upsolve the Flag`;
+                    $('evTitle').textContent = event.name;
+                    $('evMeta').textContent = `${formatDate(event.starts_at)} - ${formatDate(event.ends_at)} · ${Number(event.players_joined) || 0} players joined`;
+                    challenges = res.data;
+                    renderList();
+                } catch (err) {
+                    if (/not found/i.test(err.message)) {
+                        window.location.href = 'dashboardPage.php';
+                        return;
+                    }
+                    $('evTitle').textContent = '';
+                    errorBox.textContent = errorText(err);
+                    errorBox.classList.remove('d-none');
+                } finally {
+                    loading.classList.add('d-none');
+                }
+            }
+
+            load();
         })();
         </script>
     </body>
