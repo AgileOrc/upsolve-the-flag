@@ -111,6 +111,25 @@ CREATE TABLE IF NOT EXISTS writeup_comments (
     CONSTRAINT fk_wc_parent FOREIGN KEY (parent_id) REFERENCES writeup_comments(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS teams (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(32) NOT NULL UNIQUE,
+    description VARCHAR(255) NULL,
+    invite_code VARCHAR(12) NOT NULL UNIQUE,
+    captain_id INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_te_captain FOREIGN KEY (captain_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS team_members (
+    user_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    team_id INT UNSIGNED NOT NULL,
+    joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_tm_team (team_id),
+    CONSTRAINT fk_tm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_tm_team FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =====================================================================
 -- DUMMY DATA (local development / demo only)
 -- =====================================================================
@@ -201,5 +220,14 @@ INSERT INTO writeup_comments (writeup_id, user_id, parent_id, body)
 SELECT w.id, u.id, NULL, 'Penjelasannya jelas, terima kasih'
 FROM writeups w JOIN users u ON u.username = 'seed_demo'
 ORDER BY w.id LIMIT 1;
+
+INSERT INTO teams (name, description, invite_code, captain_id)
+SELECT 'RootAccess', 'Seed team for local development.', 'UPS-7K2X9QAB', u.id
+FROM users u WHERE u.username = 'seed_rootaccess';
+
+INSERT INTO team_members (user_id, team_id)
+SELECT u.id, t.id
+FROM users u JOIN teams t ON t.name = 'RootAccess'
+WHERE u.username IN ('seed_rootaccess', 'seed_cyberphantom', 'seed_nullpointer', 'seed_byteforce');
 
 
