@@ -19,8 +19,15 @@ final class TeamsController
     private const DESC_MAX = 255;
     private const CODE_PREFIX = 'UPS-';
     private const CODE_LEN = 8;
-    // no 0/O/1/I so codes are easy to read out loud
     private const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    // one row per (team, challenge): a challenge solved by several members only counts once,
+    // and its time is when the team first solved it
+    private const TEAM_SOLVES_SQL =
+        'SELECT tm.team_id, s.challenge_id, MIN(s.solved_at) AS solved_at
+         FROM team_members tm
+         JOIN solves s ON s.user_id = tm.user_id
+         GROUP BY tm.team_id, s.challenge_id';
 
     // GET /api/teams/me  -> {team: null} when the user has no team ("My Teams" empty state)
     public function me(Request $request): array
@@ -70,7 +77,7 @@ final class TeamsController
                 }
                 $key = $this->duplicateKey($e);
                 if (str_contains($key, 'invite_code')) {
-                    continue; // code collision, roll a new one
+                    continue;
                 }
                 if (str_contains($key, 'team_members') || str_contains($key, 'PRIMARY')) {
                     Response::json(['error' => 'You are already in a team. Leave it first.'], 409);
@@ -164,7 +171,7 @@ final class TeamsController
         return ['team' => $this->buildDetail($this->teamOf($userId), $userId)];
     }
 
-    // POST /api/teams/me/invite-code   (captain only; the old code stops working)
+    // POST /api/teams/me/invite-code   (captain only)
     public function regenerateCode(Request $request): array
     {
         $userId = Session::userId();
@@ -185,7 +192,7 @@ final class TeamsController
         Response::json(['error' => 'Could not generate an invite code, please try again'], 500);
     }
 
-    // POST /api/teams/me/leave   (members only; the captain has to disband instead)
+    // POST /api/teams/me/leave   (members only)
     public function leave(Request $request): array
     {
         $userId = Session::userId();
@@ -234,8 +241,6 @@ final class TeamsController
         return ['kicked' => true];
     }
 
-    // ---------------------------------------------------------------- helpers
-
     /** The team the user belongs to (or null). */
     private function teamOf(int $userId): ?array
     {
@@ -280,10 +285,8 @@ final class TeamsController
         );
         $stmt->execute([$teamId]);
         $members = [];
-        $totalScore = 0;
         foreach ($stmt->fetchAll() as $r) {
             $isMemberCaptain = (int) $r['id'] === (int) $team['captain_id'];
-            $totalScore += (int) $r['points'];
             $members[] = [
                 'id' => (int) $r['id'],
                 'username' => $r['username'],
@@ -300,6 +303,16 @@ final class TeamsController
             }
         }
 
+        $stmt = $db->prepare(
+            'SELECT COUNT(*) AS solves, COALESCE(SUM(c.points), 0) AS score
+             FROM (' . self::TEAM_SOLVES_SQL . ') ts
+             JOIN challenges c ON c.id = ts.challenge_id
+             WHERE ts.team_id = ?'
+        );
+        $stmt->execute([$teamId]);
+        $totals = $stmt->fetch();
+        $totalScore = (int) $totals['score'];
+
         return [
             'id' => $teamId,
             'name' => $team['name'],
@@ -313,6 +326,7 @@ final class TeamsController
             'member_count' => count($members),
             'max_members' => self::MAX_MEMBERS,
             'total_score' => $totalScore,
+            'total_solves' => (int) $totals['solves'],
             'rank' => $this->teamRank($teamId, $totalScore),
             'most_solved_category' => $this->mostSolvedCategory($teamId),
             'members' => $members,
@@ -320,7 +334,7 @@ final class TeamsController
         ];
     }
 
-    /** Overall rank among all teams (null when the team has no solves yet). */
+    // Overall rank among all teams (null when the team has no solves yet)
     private function teamRank(int $teamId, int $score): ?int
     {
         if ($score <= 0) {
@@ -329,20 +343,17 @@ final class TeamsController
         $db = Database::connection();
 
         $stmt = $db->prepare(
-            'SELECT MAX(s.solved_at)
-             FROM team_members tm JOIN solves s ON s.user_id = tm.user_id
-             WHERE tm.team_id = ?'
+            'SELECT MAX(ts.solved_at) FROM (' . self::TEAM_SOLVES_SQL . ') ts WHERE ts.team_id = ?'
         );
         $stmt->execute([$teamId]);
         $last = $stmt->fetchColumn();
 
         $stmt = $db->prepare(
             'SELECT COUNT(*) + 1 FROM (
-                 SELECT tm.team_id, SUM(c.points) AS score, MAX(s.solved_at) AS last_solve
-                 FROM team_members tm
-                 JOIN solves s ON s.user_id = tm.user_id
-                 JOIN challenges c ON c.id = s.challenge_id
-                 GROUP BY tm.team_id
+                 SELECT ts.team_id, SUM(c.points) AS score, MAX(ts.solved_at) AS last_solve
+                 FROM (' . self::TEAM_SOLVES_SQL . ') ts
+                 JOIN challenges c ON c.id = ts.challenge_id
+                 GROUP BY ts.team_id
              ) t
              WHERE t.score > :score
                 OR (t.score = :score2 AND t.last_solve < :last)
@@ -359,10 +370,9 @@ final class TeamsController
     {
         $stmt = Database::connection()->prepare(
             'SELECT c.category, COUNT(*) AS n
-             FROM team_members tm
-             JOIN solves s ON s.user_id = tm.user_id
-             JOIN challenges c ON c.id = s.challenge_id
-             WHERE tm.team_id = ?
+             FROM (' . self::TEAM_SOLVES_SQL . ') ts
+             JOIN challenges c ON c.id = ts.challenge_id
+             WHERE ts.team_id = ?
              GROUP BY c.category
              ORDER BY n DESC, c.category ASC
              LIMIT 1'
@@ -372,10 +382,6 @@ final class TeamsController
         return $row ? $row['category'] : null;
     }
 
-    /**
-     * Per event the team's members solved something in: team points and the
-     * team's rank among all teams in that event. Newest event first.
-     */
     private function eventHistory(int $teamId): array
     {
         $db = Database::connection();
@@ -401,12 +407,11 @@ final class TeamsController
         $ids = array_map(static fn (array $e): int => (int) $e['id'], $events);
         $in = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $db->prepare(
-            "SELECT c.event_id, tm.team_id, SUM(c.points) AS score, MAX(s.solved_at) AS last_solve
-             FROM team_members tm
-             JOIN solves s ON s.user_id = tm.user_id
-             JOIN challenges c ON c.id = s.challenge_id
+            "SELECT c.event_id, ts.team_id, SUM(c.points) AS score, COUNT(*) AS solves, MAX(ts.solved_at) AS last_solve
+             FROM (" . self::TEAM_SOLVES_SQL . ") ts
+             JOIN challenges c ON c.id = ts.challenge_id
              WHERE c.event_id IN ($in)
-             GROUP BY c.event_id, tm.team_id"
+             GROUP BY c.event_id, ts.team_id"
         );
         $stmt->execute($ids);
 
@@ -415,6 +420,7 @@ final class TeamsController
             $byEvent[(int) $r['event_id']][] = [
                 'team_id' => (int) $r['team_id'],
                 'score' => (int) $r['score'],
+                'solves' => (int) $r['solves'],
                 'last' => $r['last_solve'],
             ];
         }
@@ -428,10 +434,12 @@ final class TeamsController
             );
             $rank = null;
             $points = 0;
+            $solves = 0;
             foreach ($rows as $i => $row) {
                 if ($row['team_id'] === $teamId) {
                     $rank = $i + 1;
                     $points = $row['score'];
+                    $solves = $row['solves'];
                     break;
                 }
             }
@@ -441,6 +449,7 @@ final class TeamsController
                 'starts_at' => $e['starts_at'],
                 'rank' => $rank,
                 'points' => $points,
+                'solves' => $solves,
             ];
         }
         return $out;

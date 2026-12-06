@@ -85,7 +85,7 @@ final class WriteupCommentsController
             if (!$parent) {
                 Response::json(['error' => 'Parent comment not found'], 404);
             }
-            // only one level of nesting: replying to a reply attaches to the original comment
+            // only one level of nesting
             if ($parent['parent_id'] !== null) {
                 $parentId = (int) $parent['parent_id'];
             }
@@ -121,7 +121,7 @@ final class WriteupCommentsController
         ];
     }
 
-    // DELETE /api/comments/{id}   (author only; replies are removed with it)
+    // DELETE /api/comments/{id}   (author only)
     public function destroy(Request $request): array
     {
         $id = $this->intParam($request, 'id', 'Invalid comment id');
