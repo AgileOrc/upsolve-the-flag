@@ -268,8 +268,8 @@ if (!isset($_SESSION['userID'])) {
                 $('pfUsername').textContent = p.username;
                 $('pfEmail').textContent = p.email;
                 $('pfRank').textContent = p.rank ? `#${p.rank}` : '-';
-                $('pfPoints').textContent = p.points !== undefined && p.points !== null
-                    ? Number(p.points).toLocaleString()
+                $('pfPoints').textContent = p.score !== undefined && p.score !== null
+                    ? Number(p.score).toLocaleString()
                     : '-';
 
                 if ($('inputUsername')) $('inputUsername').value = p.username ?? '';

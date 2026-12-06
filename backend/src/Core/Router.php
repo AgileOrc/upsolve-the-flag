@@ -21,6 +21,7 @@ final class Router {
     public function get(string $p, callable|array $h, array $m = []): void { $this->add('GET', $p, $h, $m); }
     public function post(string $p, callable|array $h, array $m = []): void { $this->add('POST', $p, $h, $m); }
     public function put(string $p, callable|array $h, array $m = []): void { $this->add('PUT', $p, $h, $m); }
+    public function patch(string $p, callable|array $h, array $m = []): void { $this->add('PATCH', $p, $h, $m); }
     public function delete(string $p, callable|array $h, array $m = []): void { $this->add('DELETE', $p, $h, $m); }
 
     public function dispatch(Request $request): never {
