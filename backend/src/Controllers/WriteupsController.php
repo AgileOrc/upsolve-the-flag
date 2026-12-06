@@ -140,7 +140,7 @@ final class WriteupsController
         }
 
         $isAuthor = $viewerId !== null && (int) $w['user_id'] === $viewerId;
-        // spoiler protection: only the author and people who solved the challenge see the flag
+        // spoiler protection
         $revealFlag = $isAuthor || (bool) $w['viewer_solved'];
 
         return [
@@ -188,7 +188,7 @@ final class WriteupsController
             Response::json(['error' => 'Challenge not found'], 404);
         }
 
-        // only people who solved it can write about it ("solved = write-up committed")
+        // only people who solved it can write about it
         $stmt = $db->prepare('SELECT 1 FROM solves WHERE user_id = ? AND challenge_id = ?');
         $stmt->execute([$userId, $challengeId]);
         if (!$stmt->fetch()) {
@@ -270,7 +270,6 @@ final class WriteupsController
             if (!is_string($v) || trim($v) === '' || mb_strlen($v) > $max) {
                 Response::json(['error' => "$field is required (max $max chars)"], 422);
             }
-            // keep solve_script exactly as written (indentation matters), trim the rest
             $out[] = $field === 'solve_script' ? $v : trim($v);
         }
         return $out;
@@ -289,7 +288,6 @@ final class WriteupsController
         }
     }
 
-    // "UTF{secret}" -> "UTF{....}"
     private function maskFlag(string $flag): string
     {
         $pos = strpos($flag, '{');
