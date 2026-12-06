@@ -65,7 +65,7 @@ $navItems = [
                         <span>My Profile</span>
                     </a>
 
-                    <a href="teamsPage.php" class="sb-profile-item" role="menuitem">
+                    <a href="myteams.php" class="sb-profile-item" role="menuitem">
                         <i class="bi bi-people"></i>
                         <span>My Teams</span>
                     </a>
