@@ -1523,6 +1523,10 @@ body.pf-page {
     border-color: #22D3EE;
     box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
 }
+.pf-input.form-control::placeholder {
+    color: #94A3B8;
+    opacity: 1;
+}
 .pf-actions {
     display: flex;
     justify-content: flex-end;
@@ -2086,3 +2090,168 @@ a.wu-card:hover {
 @media (max-width: 576px) {
     .wu-select { width: 100%; }
 }
+
+
+/* Event Details */
+.ev-page { 
+    color: #F1F5F9; 
+}
+.ev-title { 
+    font-size: 2.25rem; 
+    font-weight: 700; 
+}
+.ev-meta { 
+    color: #CBD5E1; 
+    font-size: 1.1rem; 
+}
+
+.ev-score-label { 
+    font-size: 1.25rem; 
+}
+.ev-score, .ev-points { 
+    color: #FACC15; 
+    font-weight: 700; 
+}
+.ev-score { 
+    font-size: 1.6rem; 
+}
+
+.ev-back {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: linear-gradient(#2563EB, #06B6D4);
+    color: #FFFFFF;
+    font-size: 1.4rem;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.ev-back:hover {
+    color: #FFFFFF;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.5);
+}
+
+.ev-filter {
+    padding: .45rem 1.25rem;
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+    background: transparent;
+    color: #E2E8F0;
+    font-weight: 600;
+}
+.ev-filter.active { 
+    background: #2563EB; 
+    border-color: #2563EB; 
+    color: #fff; 
+}
+
+.ev-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .75rem;
+    width: 100%;
+    height: 100%;
+    padding: 1.5rem;
+    border: 1px solid transparent;
+    border-radius: 1rem;
+    background: #1E293B;
+    color: #F1F5F9;
+    text-align: left;
+    transition: transform .15s;
+}
+.ev-card:hover { 
+    transform: translateY(-3px); 
+}
+.ev-card.is-solved { 
+    border-color: #4ADE80; 
+}
+.ev-name { 
+    font-size: 1.2rem; 
+    font-weight: 700; 
+}
+.ev-card-foot { 
+    display: flex; 
+    justify-content: space-between; 
+    width: 100%; 
+    font-weight: 700; 
+}
+.ev-status { 
+    color: #CBD5E1; 
+}
+.is-solved .ev-status { 
+    color: #4ADE80; 
+}
+
+.ev-badge { 
+    padding: .3rem .75rem; 
+    border-radius: .4rem; 
+    font-size: .8rem; 
+    font-weight: 600; 
+}
+.ev-cat-web { 
+    background: #1E3A5F; 
+    color: #93C5FD; 
+}
+.ev-cat-crypto { 
+    background: #4A2260; 
+    color: #D8B4FE; 
+}
+.ev-cat-forensics { 
+    background: #5C3A17; 
+    color: #FDBA74; 
+}
+.ev-cat-pwn { 
+    background: #5C1F2E; 
+    color: #FDA4AF; 
+}
+.ev-cat-reverse, .ev-diff-easy { 
+    background: #1F4A36; 
+    color: #86EFAC; 
+}
+.ev-cat-misc { 
+    background: #3B4256; 
+    color: #CBD5E1; 
+}
+.ev-diff-medium { 
+    background: #5C4A17; 
+    color: #FDE047; 
+}
+.ev-diff-hard { 
+    background: #5C1F2E; 
+    color: #FDA4AF; 
+}
+
+.ev-modal { 
+    background: #1E293B; 
+    color: #F1F5F9; 
+    border: 1px solid #64748B; 
+    border-radius: 1rem; 
+}
+.ev-stat { 
+    height: 100%; 
+    padding: 1rem 1.5rem; 
+    border-radius: .75rem; 
+    background: #17213A; 
+}
+.ev-stat-value { 
+    font-size: 2rem; 
+}
+.ev-label { 
+    color: #94A3B8; 
+}
+.ev-input, .ev-input:focus { 
+    background: transparent; 
+    color: #fff; 
+    border-color: #CBD5E1;
+ }
+.ev-input::placeholder { 
+    color: #94A3B8; 
+}
+

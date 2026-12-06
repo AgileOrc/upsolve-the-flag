@@ -96,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $detail) {
         if ($text === '' || mb_strlen($text) > 500) {
             $flash = 'Komentar harus diisi dan maksimal 500 karakter.';
         } else {
-            // TODO: kirim ke API / INSERT pakai prepared statement
+            
             $new = ['user' => 'You', 'time' => 'just now', 'text' => $text];
             $parent = filter_input(INPUT_POST, 'parent', FILTER_VALIDATE_INT);
 
@@ -335,7 +335,6 @@ $categories = ['All', 'Web', 'Crypto', 'Forensic', 'PWN', 'Reverse'];
                     input.focus();
                 }));
 
-                // kalau @nama dihapus, balik jadi komentar biasa
                 input.addEventListener('input', () => {
                     if (!input.value.startsWith(mention)) parent.value = '';
                 });
