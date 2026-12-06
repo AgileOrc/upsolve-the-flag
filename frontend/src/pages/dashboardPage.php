@@ -26,15 +26,6 @@ if (!isset($_SESSION['userID'])) {
 
     <?php $activePage = 'dashboard'; require __DIR__ . '/../components/navBar.php'; ?>
 
-        <?php
-    
-    $events = [
-        ['id' => 1, 'name' => 'Hacktrace Independence Day Competition 2024', 'img' => 'Hacktrace Independence Day Competition 2024.png', 'players' => 272, 'year' => 2024, 'start' => 'Mon, 08 Jun 2024, 09:00 GMT+07:00', 'end' => 'Mon, 15 Jun 2024, 09:00 GMT+07:00'],
-        ['id' => 2, 'name' => 'Hacktrace Independence Day Competition 2025', 'img' => 'Hacktrace Independence Day Competition 2025.png', 'players' => 27, 'year' => 2025, 'start' => 'Fri, 15 Aug 2025, 08:00 GMT+07:00', 'end' => 'Sun, 22 Aug 2025, 08:00 GMT+07:00'],
-        ['id' => 3, 'name' => 'COMPFEST 18', 'img' => 'COMPFEST 18.png', 'players' => 2720, 'year' => 2026, 'start' => 'Sat, 29 Aug 2026, 23:59 WIB', 'end' => 'Sat, 5 Sep 2026, 23:59 WIB'],
-    ];
-    $h = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-    ?>
 
     <main class="db-page container flex-grow-1 py-4">
         <!-- Toolbar -->
@@ -63,43 +54,11 @@ if (!isset($_SESSION['userID'])) {
 
         <!-- Event cards -->
         <div class="row g-4" id="dbList">
-            <?php foreach ($events as $i => $e): ?>
-                <div class="col-12 col-md-6 col-xl-4 db-item"
-                     data-index="<?= $i ?>"
-                     data-name="<?= $h(strtolower($e['name'])) ?>"
-                     data-players="<?= (int)$e['players'] ?>"
-                     data-year="<?= (int)$e['year'] ?>">
-                    <article class="db-card">
-                        <div class="db-thumb">
-                            <img src="../assets/<?= rawurlencode($e['img']) ?>" alt="<?= $h($e['name']) ?>">
-                            <span class="db-players"><i class="bi bi-people"></i> <?= (int)$e['players'] ?> players joined</span>
-                        </div>
-
-                        <h2 class="db-title"><?= $h($e['name']) ?></h2>
-
-                        <div class="db-row">
-                            <span class="db-ico db-ico-start"><i class="bi bi-calendar-check"></i></span>
-                            <div><strong>Starts</strong><small><?= $h($e['start']) ?></small></div>
-                        </div>
-                        <div class="db-row">
-                            <span class="db-ico db-ico-end"><i class="bi bi-calendar-x"></i></span>
-                            <div><strong>Ends</strong><small><?= $h($e['end']) ?></small></div>
-                        </div>
-
-                        <div class="db-actions">
-                            <a href="eventPage.php?id=<?= (int)$e['id'] ?>" class="btn db-btn db-btn-primary">
-                                View Details <i class="bi bi-box-arrow-up-right"></i>
-                            </a>
-                            <a href="writeupPage.php?id=<?= (int)$e['id'] ?>" class="btn db-btn db-btn-outline">
-                                View Write Up <i class="bi bi-file-earmark-text"></i>
-                            </a>
-                        </div>
-                    </article>
-                </div>
-            <?php endforeach; ?>
+            <p id="dbLoading" class="text-center db-muted py-5 mb-0">Loading events...</p>
         </div>
 
         <p id="dbEmpty" class="text-center db-muted py-5 d-none">No events match. Try another keyword.</p>
+        <p id="dbError" class="auth-error d-none" role="alert"></p>
     </main>
 
     <!-- Footer -->
@@ -112,14 +71,92 @@ if (!isset($_SESSION['userID'])) {
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-     <script>
+    <script>
     (function () {
+        const API_BASE = 'http://localhost:8000/api';
         const list = document.getElementById('dbList');
-        const items = Array.from(list.querySelectorAll('.db-item'));
         const q = document.getElementById('dbSearch');
         const sortPop = document.getElementById('dbSortPop');
         const sortYear = document.getElementById('dbSortYear');
         const empty = document.getElementById('dbEmpty');
+        const errorBox = document.getElementById('dbError');
+        let items = [];
+
+        async function api(path) {
+            const res = await fetch(`${API_BASE}${path}`, { credentials: 'include', headers: { Accept: 'application/json' } });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+            return data;
+        }
+
+        function formatDate(value) {
+            if (!value) return '-';
+            const d = new Date(String(value).replace(' ', 'T'));
+            if (Number.isNaN(d.getTime())) return String(value);
+            return d.toLocaleString('en-GB', {
+                weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit',
+            });
+        }
+
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        function icon(name) {
+            return el('i', `bi bi-${name}`);
+        }
+
+        function dateRow(kind, label, value) {
+            const row = el('div', 'db-row');
+            const ico = el('span', `db-ico db-ico-${kind}`);
+            ico.appendChild(icon(kind === 'start' ? 'calendar-check' : 'calendar-x'));
+            const text = el('div');
+            text.append(el('strong', '', label), el('small', '', formatDate(value)));
+            row.append(ico, text);
+            return row;
+        }
+
+        function renderCard(e, index) {
+            const id = Number(e.id);
+            const players = Number(e.players_joined) || 0;
+            const year = e.starts_at ? new Date(String(e.starts_at).replace(' ', 'T')).getFullYear() : 0;
+
+            const col = el('div', 'col-12 col-md-6 col-xl-4 db-item');
+            col.dataset.index = String(index);
+            col.dataset.name = String(e.name).toLowerCase();
+            col.dataset.players = String(players);
+            col.dataset.year = String(year || 0);
+
+            const card = el('article', 'db-card');
+
+            const thumb = el('div', 'db-thumb');
+            if (e.image) {
+                const img = el('img');
+                img.src = '../assets/' + encodeURIComponent(e.image);
+                img.alt = e.name;
+                thumb.appendChild(img);
+            }
+            const badge = el('span', 'db-players');
+            badge.append(icon('people'), ` ${players} players joined`);
+            thumb.appendChild(badge);
+
+            const actions = el('div', 'db-actions');
+            const details = el('a', 'btn db-btn db-btn-primary', 'View Details ');
+            details.href = `eventPage.php?id=${id}`;
+            details.appendChild(icon('box-arrow-up-right'));
+            const writeups = el('a', 'btn db-btn db-btn-outline', 'View Write Up ');
+            writeups.href = `writeupPage.php?id=${id}`;
+            writeups.appendChild(icon('file-earmark-text'));
+            actions.append(details, writeups);
+
+            card.append(thumb, el('h2', 'db-title', e.name), dateRow('start', 'Starts', e.starts_at), dateRow('end', 'Ends', e.ends_at), actions);
+            col.appendChild(card);
+            return col;
+        }
 
         function apply() {
             const term = q.value.trim().toLowerCase();
@@ -141,6 +178,29 @@ if (!isset($_SESSION['userID'])) {
             sorted.forEach(el => list.appendChild(el));
             empty.classList.toggle('d-none', shown > 0);
         }
+
+        async function loadEvents() {
+            const events = [];
+            for (let page = 1; page <= 50; page++) {
+                const res = await api(`/events?sort=year&page=${page}`);
+                events.push(...res.data);
+                if (events.length >= res.total || res.data.length === 0) break;
+            }
+            return events;
+        }
+
+        loadEvents()
+            .then(events => {
+                list.replaceChildren();
+                items = events.map(renderCard);
+                items.forEach(item => list.appendChild(item));
+                apply();
+            })
+            .catch(err => {
+                list.replaceChildren();
+                errorBox.textContent = err instanceof TypeError ? 'Cannot reach the server' : err.message;
+                errorBox.classList.remove('d-none');
+            });
 
         q.addEventListener('input', apply);
         sortPop.addEventListener('change', () => { if (sortPop.value) sortYear.value = ''; apply(); });

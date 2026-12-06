@@ -450,7 +450,7 @@ if (!isset($_SESSION['userID'])) {
                     duration: days ? `${days} day${days > 1 ? 's' : ''}` : '-',
                     poster: posterUrl(e.image),
                     detailsUrl: `eventPage.php?id=${encodeURIComponent(e.id)}`,
-                    writeupUrl: safeUrl(e.writeup_url) || '#',
+                    writeupUrl: 'writeupPage.php?id=${encodeURIComponent(e.id)}',
                     challenges: e.challenges,
                     teamCount: e.teams ?? 0,
                 };

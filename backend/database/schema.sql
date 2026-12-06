@@ -130,6 +130,15 @@ CREATE TABLE IF NOT EXISTS team_members (
     CONSTRAINT fk_tm_team FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS notification_settings (
+    user_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    notify_events TINYINT(1) NOT NULL DEFAULT 1,
+    notify_rank_summary TINYINT(1) NOT NULL DEFAULT 0,
+    notify_writeups TINYINT(1) NOT NULL DEFAULT 1,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ns_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =====================================================================
 -- DUMMY DATA (local development / demo only)
 -- =====================================================================
@@ -157,6 +166,9 @@ INSERT INTO challenges (event_id, name, category, points, description, flag_hash
     (@e3, 'Heap Notes',     'pwn',       500, 'Classic tcache poisoning.',  SHA2('flag{seed_8}', 256)),
     (@e3, 'RSA Small e',    'crypto',    200, 'e = 3.',                     SHA2('flag{seed_9}', 256)),
     (@e3, 'Sanity Check',   'misc',       50, 'Read the rules.',            SHA2('flag{seed_10}', 256));
+
+-- attachment lives in backend/storage/<file_path>, served by GET /api/challenges/{id}/file
+UPDATE challenges SET file_path = 'challenges/xor-party/cipher.txt' WHERE name = 'XOR Party' AND event_id = @e1;
 
 INSERT INTO users (username, email, password_hash) VALUES
     ('seed_cyberphantom', 'seed_cyberphantom@example.test', '!'),

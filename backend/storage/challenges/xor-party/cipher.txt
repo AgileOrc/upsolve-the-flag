@@ -1,0 +1,2 @@
+Single-byte XOR, hex encoded:
+242e232539312727261d713f
