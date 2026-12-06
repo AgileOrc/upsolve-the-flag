@@ -55,7 +55,7 @@ final class EventsController
         $stmt->execute();
 
         $events = array_map(
-            static fn (array $e): array => $e + ['players_joined' => (int) $e['players_joined']],
+            static fn (array $e): array => ['players_joined' => (int) $e['players_joined']] + $e,
             $stmt->fetchAll()
         );
 
