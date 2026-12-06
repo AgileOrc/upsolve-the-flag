@@ -87,7 +87,7 @@ if (!isset($_SESSION['userID'])) {
                         <div class="sb-ev-stats">
                             <div>
                                 <div class="sb-stat" id="evTeams">0</div>
-                                <div class="sb-stat-label">PLAYERS</div>
+                                <div class="sb-stat-label">TEAMS</div>
                             </div>
 
                             <div>
@@ -125,12 +125,12 @@ if (!isset($_SESSION['userID'])) {
                 <section class="mb-4" aria-label="Score progression">
                     <h2 class="sb-heading text-center">
                         <i class="bi bi-trophy"></i>
-                        <span>Top 10 Players</span>
+                        <span id="chartHeading">Top 10 Players</span>
                     </h2>
 
                     <div class="sb-card sb-chart-card">
                         <div class="sb-chart-wrap">
-                            <canvas id="scoreChart" role="img" aria-label="Line chart of the top 10 players' score progression"></canvas>
+                            <canvas id="scoreChart" role="img" aria-label="Line chart of the top 10 score progression"></canvas>
                         </div>
                     </div>
                 </section>
@@ -143,7 +143,7 @@ if (!isset($_SESSION['userID'])) {
                                 <thead>
                                     <tr>
                                         <th scope="col" class="sb-place">Place</th>
-                                        <th scope="col">Players</th>
+                                        <th scope="col" id="nameHeading">Players</th>
                                         <th scope="col" class="text-end">Score</th>
                                     </tr>
                                 </thead>
@@ -318,6 +318,10 @@ if (!isset($_SESSION['userID'])) {
 
             function render(view) {
                 const empty = view.teams.length === 0;
+                // per event ranks teams, overall ranks individual players
+                const byTeam = view.mode === 'teams';
+                $('chartHeading').textContent = byTeam ? 'Top 10 Teams' : 'Top 10 Players';
+                $('nameHeading').textContent = byTeam ? 'Teams' : 'Players';
                 $('emptyMsg').classList.toggle('d-none', !empty);
                 renderChart(view);
                 renderTable(view);
@@ -406,17 +410,21 @@ if (!isset($_SESSION['userID'])) {
                 return s ? new Date(s.replace(' ', 'T')) : null;
             }
 
+            // rows are players ({user_id, username}) overall and teams ({team_id, name}) per event
             function toView(res) {
-                const history = new Map((res.chart?.series || []).map((s) => [s.user_id, s.history]));
+                const byTeam = res.mode === 'teams';
+                const idOf = (r) => (byTeam ? r.team_id : r.user_id);
+                const history = new Map((res.chart?.series || []).map((s) => [idOf(s), s.history]));
                 return {
+                    mode: byTeam ? 'teams' : 'players',
                     labels: res.chart?.labels || [],
                     teams: (res.data || []).map((r, i) => ({
-                        id: r.user_id,
-                        name: r.username,
+                        id: idOf(r),
+                        name: byTeam ? r.name : r.username,
                         score: r.score,
                         solved: r.solved,
                         color: COLORS[i % COLORS.length],
-                        history: history.get(r.user_id),
+                        history: history.get(idOf(r)),
                     })),
                 };
             }
@@ -441,10 +449,10 @@ if (!isset($_SESSION['userID'])) {
                         : '',
                     duration: days ? `${days} day${days > 1 ? 's' : ''}` : '-',
                     poster: posterUrl(e.image),
-                    detailsUrl: `eventDetailPage.php?id=${encodeURIComponent(e.id)}`,
+                    detailsUrl: `eventPage.php?id=${encodeURIComponent(e.id)}`,
                     writeupUrl: safeUrl(e.writeup_url) || '#',
                     challenges: e.challenges,
-                    teamCount: e.participants,
+                    teamCount: e.teams ?? 0,
                 };
             }
 
@@ -478,7 +486,7 @@ if (!isset($_SESSION['userID'])) {
                 const seq = ++requestSeq;
                 showError('');
                 if (!id) {
-                    render({ labels: [], teams: [] });
+                    render({ mode: 'teams', labels: [], teams: [] });
                     return;
                 }
                 try {
@@ -492,7 +500,7 @@ if (!isset($_SESSION['userID'])) {
                 } catch (err) {
                     if (seq !== requestSeq) return;
                     showError(errorText(err));
-                    render({ labels: [], teams: [] });
+                    render({ mode: 'teams', labels: [], teams: [] });
                 }
             }
 

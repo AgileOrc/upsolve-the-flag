@@ -18,13 +18,21 @@ final class ScoreboardController
     private const OVERALL_MONTHS = 12;
     private const MAX_EVENT_DAYS = 60;
 
-    // GET /api/scoreboard?page=1
+    // one row per (team, challenge): a challenge solved by several members counts once,
+    // at the time the team first solved it (same rule as TeamsController)
+    private const TEAM_SOLVES_SQL =
+        'SELECT tm.team_id, s.challenge_id, MIN(s.solved_at) AS solved_at
+         FROM team_members tm
+         JOIN solves s ON s.user_id = tm.user_id
+         GROUP BY tm.team_id, s.challenge_id';
+
+    // GET /api/scoreboard?page=1   (overall: individual players)
     public function index(Request $request): array
     {
-        return $this->build($request, null) + ['chart' => $this->chart(null, null)];
+        return ['mode' => 'players'] + $this->build($request, null, false) + ['chart' => $this->chart(null, null, false)];
     }
 
-    // GET /api/events/{id}/scoreboard?page=1
+    // GET /api/events/{id}/scoreboard?page=1   (per event: teams)
     public function event(Request $request): array
     {
         $id = $request->params['id'] ?? '';
@@ -44,9 +52,10 @@ final class ScoreboardController
             Response::json(['error' => 'Event not found'], 404);
         }
 
-        $board = $this->build($request, (int) $event['id']);
+        $board = $this->build($request, (int) $event['id'], true);
 
         return [
+            'mode' => 'teams',
             'event' => [
                 'id' => (int) $event['id'],
                 'name' => $event['name'],
@@ -57,12 +66,14 @@ final class ScoreboardController
                 'status' => $this->status($event['starts_at'], $event['ends_at']),
                 'challenges' => (int) $event['challenges'],
                 // users who joined, or at least everyone who solved something
-                'participants' => max((int) $event['participants'], $board['total']),
+                'participants' => (int) $event['participants'],
+                // teams that scored in this event
+                'teams' => $board['total'],
             ],
-        ] + $board + ['chart' => $this->chart((int) $event['id'], $event)];
+        ] + $board + ['chart' => $this->chart((int) $event['id'], $event, true)];
     }
 
-    private function build(Request $request, ?int $eventId): array
+    private function build(Request $request, ?int $eventId, bool $teams): array
     {
         $page = $request->query['page'] ?? '1';
         if (!is_string($page)) {
@@ -76,11 +87,16 @@ final class ScoreboardController
         $filter = $eventId === null ? '' : 'WHERE c.event_id = :event_id';
         $bind = $eventId === null ? [] : ['event_id' => $eventId];
 
-        $countStmt = $db->prepare("SELECT COUNT(DISTINCT s.user_id) FROM solves s JOIN challenges c ON c.id = s.challenge_id $filter");
+        $countSql = $teams
+            ? 'SELECT COUNT(DISTINCT ts.team_id) FROM (' . self::TEAM_SOLVES_SQL . ") ts JOIN challenges c ON c.id = ts.challenge_id $filter"
+            : "SELECT COUNT(DISTINCT s.user_id) FROM solves s JOIN challenges c ON c.id = s.challenge_id $filter";
+        $countStmt = $db->prepare($countSql);
         $countStmt->execute($bind);
         $total = (int) $countStmt->fetchColumn();
 
-        $rows = $this->ranking($eventId, self::PER_PAGE, $offset);
+        $rows = $teams
+            ? $this->teamRanking($eventId, self::PER_PAGE, $offset)
+            : $this->ranking($eventId, self::PER_PAGE, $offset);
 
         return [
             'data' => $rows,
@@ -124,19 +140,60 @@ final class ScoreboardController
         }, $stmt->fetchAll());
     }
 
-    private function chart(?int $eventId, ?array $event): array
+    private function teamRanking(?int $eventId, int $limit, int $offset): array
     {
-        $top = $this->ranking($eventId, self::CHART_TOP, 0);
+        $filter = $eventId === null ? '' : 'WHERE c.event_id = :event_id';
+
+        $stmt = Database::connection()->prepare(
+            'SELECT t.id, t.name, SUM(c.points) AS score, COUNT(*) AS solved, MAX(ts.solved_at) AS last_solve
+             FROM (' . self::TEAM_SOLVES_SQL . ") ts
+             JOIN challenges c ON c.id = ts.challenge_id
+             JOIN teams t ON t.id = ts.team_id
+             $filter
+             GROUP BY t.id, t.name
+             ORDER BY score DESC, last_solve ASC, t.id ASC
+             LIMIT :limit OFFSET :offset"
+        );
+        if ($eventId !== null) {
+            $stmt->bindValue('event_id', $eventId, \PDO::PARAM_INT);
+        }
+        $stmt->bindValue('limit', $limit, \PDO::PARAM_INT);
+        $stmt->bindValue('offset', $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        $rank = $offset;
+        return array_map(static function (array $r) use (&$rank): array {
+            return [
+                'rank' => ++$rank,
+                'team_id' => (int) $r['id'],
+                'name' => $r['name'],
+                'score' => (int) $r['score'],
+                'solved' => (int) $r['solved'],
+                'last_solve' => $r['last_solve'],
+            ];
+        }, $stmt->fetchAll());
+    }
+
+    private function chart(?int $eventId, ?array $event, bool $teams): array
+    {
+        $top = $teams
+            ? $this->teamRanking($eventId, self::CHART_TOP, 0)
+            : $this->ranking($eventId, self::CHART_TOP, 0);
         if (!$top) {
             return ['labels' => [], 'series' => []];
         }
 
-        $ids = array_column($top, 'user_id');
+        $idKey = $teams ? 'team_id' : 'user_id';
+        $ids = array_column($top, $idKey);
         $in = implode(',', array_fill(0, count($ids), '?'));
-        $sql = "SELECT s.user_id, c.points, s.solved_at
-                FROM solves s JOIN challenges c ON c.id = s.challenge_id
-                WHERE s.user_id IN ($in)" . ($eventId === null ? '' : ' AND c.event_id = ?') . '
-                ORDER BY s.solved_at ASC';
+        $sql = $teams
+            ? 'SELECT ts.team_id AS owner_id, c.points, ts.solved_at
+               FROM (' . self::TEAM_SOLVES_SQL . ") ts JOIN challenges c ON c.id = ts.challenge_id
+               WHERE ts.team_id IN ($in)"
+            : "SELECT s.user_id AS owner_id, c.points, s.solved_at
+               FROM solves s JOIN challenges c ON c.id = s.challenge_id
+               WHERE s.user_id IN ($in)";
+        $sql .= ($eventId === null ? '' : ' AND c.event_id = ?') . ' ORDER BY solved_at ASC';
         $stmt = Database::connection()->prepare($sql);
         $stmt->execute($eventId === null ? $ids : [...$ids, $eventId]);
         $solves = $stmt->fetchAll();
@@ -174,7 +231,7 @@ final class ScoreboardController
             } elseif ($key > end($buckets)) {
                 $key = end($buckets);
             }
-            $gain[(int) $s['user_id']][$key] = ($gain[(int) $s['user_id']][$key] ?? 0) + (int) $s['points'];
+            $gain[(int) $s['owner_id']][$key] = ($gain[(int) $s['owner_id']][$key] ?? 0) + (int) $s['points'];
         }
 
         $series = [];
@@ -182,10 +239,12 @@ final class ScoreboardController
             $running = 0;
             $history = [];
             foreach ($buckets as $key) {
-                $running += $gain[$row['user_id']][$key] ?? 0;
+                $running += $gain[$row[$idKey]][$key] ?? 0;
                 $history[] = $running;
             }
-            $series[] = ['user_id' => $row['user_id'], 'username' => $row['username'], 'history' => $history];
+            $series[] = $teams
+                ? ['team_id' => $row['team_id'], 'name' => $row['name'], 'history' => $history]
+                : ['user_id' => $row['user_id'], 'username' => $row['username'], 'history' => $history];
         }
 
         return ['labels' => $labels, 'series' => $series];
