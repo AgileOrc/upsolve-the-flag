@@ -13,42 +13,10 @@ if (empty($_SESSION['csrf'])) {
 
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 
-//dummy data
-$events = [
-    1 => 'Hacktrace Independence Day Competition 2024',
-    2 => 'Hacktrace Independence Day Competition 2025',
-    3 => 'COMPFEST 18',
-];
-
-$challenges = [
-    1 => [
-        101 => ['name' => 'Secret Login', 'category' => 'Web', 'points' => 500],
-        102 => ['name' => 'Caesar\'s Cousin', 'category' => 'Crypto', 'points' => 200],
-        103 => ['name' => 'Hidden Packet', 'category' => 'Forensic', 'points' => 400],
-    ],
-    2 => [
-        201 => ['name' => 'Buffer Party', 'category' => 'PWN', 'points' => 450],
-        202 => ['name' => 'Crack Me', 'category' => 'Reverse', 'points' => 300],
-    ],
-    3 => [
-        301 => ['name' => 'Cookie Monster', 'category' => 'Web', 'points' => 250],
-        302 => ['name' => 'Weak RSA', 'category' => 'Crypto', 'points' => 350],
-    ],
-];
-
-$eventId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-if (!$eventId || !isset($events[$eventId])) {
-    $eventId = null;
-}
+// events and challenges come from the API (see script below); this page only keeps the image upload endpoint
+$eventId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
 
 $backUrl = $eventId ? 'writeupPage.php?id=' . (int)$eventId : 'dashboardPage.php';
-
-$old = [
-    'event'     => (int)$eventId,
-    'challenge' => 0,
-    'title'     => '',
-    'content'   => '',
-];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['upload'])) {
     header('Content-Type: application/json');
@@ -91,43 +59,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['upload'])) {
     exit();
 }
 
-$flash = null;
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $old['event']     = filter_input(INPUT_POST, 'event', FILTER_VALIDATE_INT) ?: 0;
-    $old['challenge'] = filter_input(INPUT_POST, 'challenge', FILTER_VALIDATE_INT) ?: 0;
-    $old['title']     = trim((string)($_POST['title'] ?? ''));
-
-    $old['content']   = trim(str_replace("\r\n", "\n", (string)($_POST['content'] ?? '')));
-
-    if (!hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) {
-        http_response_code(403);
-        $flash = 'Invalid session. Reload the page and try again.';
-    } elseif (!isset($events[$old['event']])) {
-        $flash = 'Please select an event first.';
-    } elseif (!isset($challenges[$old['event']][$old['challenge']])) {
-        $flash = 'Choose the challenge that matches the event.';
-    } elseif ($old['title'] === '' || mb_strlen($old['title']) > 100) {
-        $flash = 'The title must be filled in and must not exceed 100 characters.';
-    } elseif ($old['content'] === '' || mb_strlen($old['content']) > 20000) {
-        $flash = 'The write-up content must be filled in and must not exceed 20,000 characters.';
-    } else {
-        $challenge = $challenges[$old['event']][$old['challenge']];
-
-        $_SESSION['wu_posts'][$old['event']][] = [
-            'challengeId' => $old['challenge'],
-            'category'    => $challenge['category'],
-            'points'      => $challenge['points'],
-            'title'       => $old['title'],
-            'author'      => 'You',
-            'content'     => $old['content'],
-            'ts'          => time(),
-            'comments'    => [],
-        ];
-
-        header('Location: writeupPage.php?id=' . (int)$old['event']);
-        exit();
-    }
-}
 
 $toolbar = [
     'bold'   => ['icon' => 'bi-type-bold',   'label' => 'Bold'],
@@ -161,24 +92,17 @@ $toolbar = [
 
             <h1 class="cw-heading">Create Write Up</h1>
 
-            <form class="cw-card" method="POST" action="createWriteupPage.php<?= $eventId ? '?id=' . (int)$eventId : '' ?>">
+            <form class="cw-card" id="cwForm" novalidate>
                 <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
 
-                <?php if ($flash): ?>
-                    <div class='auth-error mb-3' role="alert">
-                        <i class='bi bi-exclamation-triangle-fill me-1'></i><?= $h($flash) ?>
-                    </div>
-                <?php endif; ?>
+                <div class='auth-error mb-3 d-none' role="alert" id="cwError"></div>
 
                 <div class="cw-selects">
                     <div class="cw-select-wrap">
                         <i class="bi bi-chevron-down" aria-hidden="true"></i>
                         <label for="cwEvent" class="visually-hidden">Event</label>
                         <select id="cwEvent" name="event" class="cw-field cw-select" required>
-                            <option value="">Select event</option>
-                            <?php foreach ($events as $eid => $name): ?>
-                                <option value="<?= (int)$eid ?>"<?= $old['event'] === $eid ? ' selected' : '' ?>><?= $h($name) ?></option>
-                            <?php endforeach; ?>
+                            <option value="">Loading events...</option>
                         </select>
                     </div>
 
@@ -187,16 +111,14 @@ $toolbar = [
                         <label for="cwChallenge" class="visually-hidden">Challenge</label>
                         <select id="cwChallenge" name="challenge" class="cw-field cw-select" required>
                             <option value="">Select challenge</option>
-                            <?php foreach ($challenges[$old['event']] ?? [] as $cid => $c): ?>
-                                <option value="<?= (int)$cid ?>"<?= $old['challenge'] === $cid ? ' selected' : '' ?>><?= $h($c['name']) ?></option>
-                            <?php endforeach; ?>
                         </select>
                     </div>
                 </div>
 
                 <label for="cwTitle" class="visually-hidden">Write up title</label>
-                <input class="cw-field mt-4" id="cwTitle" name="title" type="text" maxlength="100"
-                    placeholder="Write up title" value="<?= $h($old['title']) ?>" required>
+                <input class="cw-field mt-4" id="cwTitle" name="title" type="text" maxlength="120"
+                    placeholder="Write up title" required>
+                <p class="small text-secondary mt-2 mb-0">You can only write up challenges you have already solved.</p>
 
                 <div class="cw-editor mt-4">
                     <div class="cw-toolbar" role="toolbar" aria-label="Format markdown">
@@ -211,18 +133,26 @@ $toolbar = [
                     <input type="file" id="cwImage" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
 
                     <div class="cw-panes">
-                        <label for="cwContent" class="visually-hidden">Isi write up</label>
-                        <textarea class="cw-input" id="cwContent" name="content" maxlength="20000"
-                            placeholder="Write in markdown..." required><?= "\n" . $h($old['content']) ?></textarea>
+                        <label for="cwContent" class="visually-hidden">Overview</label>
+                        <textarea class="cw-input" id="cwContent" name="overview" maxlength="5000"
+                            placeholder="Overview: explain your approach in markdown..." required></textarea>
                         <div class="cw-preview" id="cwPreview" aria-label="Preview"></div>
                     </div>
                 </div>
 
                 <p class="small text-secondary mt-2 mb-0" id="cwUploadStatus" role="status"></p>
 
+                <label for="cwScript" class="visually-hidden">Solve script</label>
+                <textarea class="cw-field cw-input mt-4" id="cwScript" name="solve_script" maxlength="20000" rows="8"
+                    spellcheck="false" placeholder="Solve script / exploit" required style="font-family: monospace;"></textarea>
+
+                <label for="cwFlag" class="visually-hidden">Flag</label>
+                <input class="cw-field mt-4" id="cwFlag" name="flag" type="text" maxlength="256" autocomplete="off"
+                    placeholder="Flag (must match the challenge)" required>
+
                 <div class="d-flex justify-content-end gap-3 mt-4">
                     <a href="<?= $h($backUrl) ?>" class="cw-btn cw-btn-cancel">Cancel</a>
-                    <button type="submit" class="cw-btn cw-btn-publish">Publish</button>
+                    <button type="submit" class="cw-btn cw-btn-publish" id="cwPublish">Publish</button>
                 </div>
             </form>
         </main>
@@ -242,17 +172,98 @@ $toolbar = [
 
         <script>
             (function () {
-                const challenges = <?= json_encode($challenges, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                const API_BASE = 'http://localhost:8000/api';
+                const INITIAL_EVENT = <?= $eventId ? (int)$eventId : 'null' ?>;
+                const form = document.getElementById('cwForm');
+                const errorBox = document.getElementById('cwError');
                 const eventSel = document.getElementById('cwEvent');
                 const challengeSel = document.getElementById('cwChallenge');
                 const input = document.getElementById('cwContent');
                 const preview = document.getElementById('cwPreview');
+                const publishBtn = document.getElementById('cwPublish');
+
+                async function api(path, options = {}) {
+                    const res = await fetch(`${API_BASE}${path}`, {
+                        credentials: 'include',
+                        ...options,
+                        headers: { Accept: 'application/json', ...(options.headers || {}) },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.status === 401) {
+                        window.location.href = 'loginPage.php';
+                        throw new Error('Please sign in again');
+                    }
+                    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+                    return data;
+                }
+
+                function showError(err) {
+                    errorBox.textContent = err ? (err instanceof TypeError ? 'Cannot reach the server' : (err.message || String(err))) : '';
+                    errorBox.classList.toggle('d-none', !err);
+                }
+
+                async function loadEvents() {
+                    const events = [];
+                    for (let page = 1; page <= 50; page++) {
+                        const res = await api(`/events?sort=year&page=${page}`);
+                        events.push(...res.data);
+                        if (events.length >= res.total || res.data.length === 0) break;
+                    }
+                    eventSel.length = 0;
+                    eventSel.add(new Option('Select event', ''));
+                    events.forEach(e => eventSel.add(new Option(e.name, String(e.id))));
+                    if (INITIAL_EVENT && events.some(e => e.id === INITIAL_EVENT)) {
+                        eventSel.value = String(INITIAL_EVENT);
+                        await loadChallenges();
+                    }
+                }
+
+                // only solved challenges can be written up (the API enforces this too)
+                async function loadChallenges() {
+                    challengeSel.length = 1;
+                    if (!eventSel.value) return;
+                    const res = await api(`/events/${encodeURIComponent(eventSel.value)}/challenges`);
+                    res.data.forEach(c => {
+                        const opt = new Option(c.solved ? c.name : `${c.name} (not solved yet)`, String(c.id));
+                        opt.disabled = !c.solved;
+                        challengeSel.add(opt);
+                    });
+                }
 
                 eventSel.addEventListener('change', () => {
-                    challengeSel.length = 1;
-                    Object.entries(challenges[eventSel.value] || {}).forEach(([id, c]) => {
-                        challengeSel.add(new Option(c.name, id));
-                    });
+                    showError(null);
+                    loadChallenges().catch(showError);
+                });
+
+                form.addEventListener('submit', async e => {
+                    e.preventDefault();
+                    showError(null);
+
+                    const body = {
+                        challenge_id: Number(challengeSel.value),
+                        title: document.getElementById('cwTitle').value.trim(),
+                        overview: input.value.trim(),
+                        solve_script: document.getElementById('cwScript').value,
+                        flag: document.getElementById('cwFlag').value.trim(),
+                    };
+                    if (!eventSel.value) return showError(new Error('Please select an event first.'));
+                    if (!body.challenge_id) return showError(new Error('Choose a challenge you have solved.'));
+                    if (!body.title || !body.overview || !body.solve_script.trim() || !body.flag) {
+                        return showError(new Error('Title, overview, solve script and flag are required.'));
+                    }
+
+                    publishBtn.disabled = true;
+                    try {
+                        const res = await api('/writeups', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(body),
+                        });
+                        window.location.href = `writeupPage.php?id=${encodeURIComponent(eventSel.value)}&w=${encodeURIComponent(res.id)}`;
+                    } catch (err) {
+                        showError(err);
+                        publishBtn.disabled = false;
+                    }
                 });
 
                 function render() {
@@ -352,6 +363,7 @@ $toolbar = [
                 });
                 input.addEventListener('input', render);
                 render();
+                loadEvents().catch(showError);
             })();
         </script>
 
