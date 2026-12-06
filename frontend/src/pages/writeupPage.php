@@ -73,6 +73,28 @@ $writeups = [
     ],
 ];
 
+$ago = function (int $ts): string {
+    $diff = time() - $ts;
+    if ($diff < 60) return 'just now';
+    foreach ([86400 => 'day', 3600 => 'hour', 60 => 'minute'] as $sec => $unit) {
+        if ($diff >= $sec) {
+            $n = intdiv($diff, $sec);
+            return $n . ' ' . $unit . ($n > 1 ? 's' : '') . ' ago';
+        }
+    }
+
+    return 'just now';
+};
+
+
+$baseId = max(array_keys($writeups)) + 1;
+
+foreach ($_SESSION['wu_posts'][$eventId] ?? [] as $key => $post) {
+    $post['time'] = $ago($post['ts']);
+    $post['postKey'] = $key;
+    $writeups[$baseId + $key] = $post;
+}
+
 foreach (array_keys($writeups) as $id) {
     if (isset($_SESSION['wu_comments'][$eventId][$id])) {
         $writeups[$id]['comments'] = $_SESSION['wu_comments'][$eventId][$id];
@@ -80,21 +102,48 @@ foreach (array_keys($writeups) as $id) {
 }
 
 $detail = ($wuId && isset($writeups[$wuId])) ? $writeups[$wuId] : null;
+
 if ($wuId && !$detail) {
     header('Location: writeupPage.php?id=' . (int)$eventId);
     exit();
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'], $detail['postKey'])
+    && hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) {
+    unset($_SESSION['wu_posts'][$eventId][$detail['postKey']]);
+    unset($_SESSION['wu_comments'][$eventId][$wuId]);
+    header('Location: writeupPage.php?id=' . (int)$eventId);
+    exit();
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $detail && isset($_POST['delete_comment'])
+    && hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) {
+    [$i, $j] = array_pad(explode('-', (string)$_POST['delete_comment']), 2, null);
+    $comments = $writeups[$wuId]['comments'];
+
+    if ($j === null && ($comments[$i]['user'] ?? '') === 'You') {
+        $comments[$i]['deleted'] = true;
+        $comments[$i]['text'] = '';
+    } elseif ($j !== null && ($comments[$i]['replies'][$j]['user'] ?? '') === 'You') {
+        $comments[$i]['replies'][$j]['deleted'] = true;
+        $comments[$i]['replies'][$j]['text'] = '';
+    }
+
+    $_SESSION['wu_comments'][$eventId][$wuId] = $comments;
+    header('Location: writeupPage.php?id=' . (int)$eventId . '&w=' . (int)$wuId);
+    exit();
+}
 
 $flash = null;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $detail) {
     if (!hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) {
         http_response_code(403);
-        $flash = 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.';
+        $flash = 'Invalid session. Reload the page and try again.';
     } else {
         $text = trim((string)($_POST['comment'] ?? ''));
         if ($text === '' || mb_strlen($text) > 500) {
-            $flash = 'Komentar harus diisi dan maksimal 500 karakter.';
+            $flash = 'Comments must be filled in and no more than 500 characters.';
         } else {
             
             $new = ['user' => 'You', 'time' => 'just now', 'text' => $text];
@@ -114,6 +163,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $detail) {
 
 $categories = ['All', 'Web', 'Crypto', 'Forensic', 'PWN', 'Reverse'];
 ?>
+
+
 <!DOCTYPE html>
 <html lang='en'>
 <head>
@@ -145,14 +196,32 @@ $categories = ['All', 'Web', 'Crypto', 'Forensic', 'PWN', 'Reverse'];
                 <h2><?= $h($detail['title']) ?></h2>
                 <div class="wu-meta"><span><?= $h($detail['author']) ?></span><span><?= $h($detail['time']) ?></span></div>
 
-                <h3>Overview</h3>
-                <p><?= $h($detail['overview']) ?></p>
+                <?php if (isset($detail['content'])): ?>
+                    <div class="wu-md mt-3" id="wuContent"><?= $h($detail['content']) ?></div>
+                <?php else: ?>
+                    <h3>Overview</h3>
+                    <p><?= $h($detail['overview']) ?></p>
 
-                <h3>Solve script</h3>
-                <pre class="wu-script"><?= $h($detail['script']) ?></pre>
+                    <h3>Solve script</h3>
+                    <pre class="wu-script"><?= $h($detail['script']) ?></pre>
 
-                <h3>Flag</h3>
-                <div class="wu-flag"><?= $h($detail['flag']) ?></div>
+                    <h3>Flag</h3>
+                    <div class="wu-flag"><?= $h($detail['flag']) ?></div>
+                <?php endif; ?>
+
+                <?php if (isset($detail['postKey'])): ?>
+                    <form 
+                        class="text-end mt-3" 
+                        method="POST" 
+                        action="writeupPage.php?id=<?= (int)$eventId ?>&w=<?= (int)$wuId ?>"
+                        onsubmit="return confirm('Are you sure you want to delete this write up?')"
+                    >
+                        <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+                        <button type="submit" name="delete" value="1" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash"></i> Delete
+                        </button>
+                    </form>
+                <?php endif; ?>
             </article>
 
             <section class="wu-card wu-comments mt-4" aria-labelledby="commentTitle">
@@ -177,16 +246,40 @@ $categories = ['All', 'Web', 'Crypto', 'Forensic', 'PWN', 'Reverse'];
                         <div class="wu-avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></div>
                         <div class="flex-grow-1">
                             <div class="wu-cname"><?= $h($c['user']) ?> <span><?= $h($c['time']) ?></span></div>
-                            <div class="wu-ctext"><?= $h($c['text']) ?></div>
-                            <button type="button" class="wu-reply" data-user="<?= $h($c['user']) ?>" data-parent="<?= (int)$i ?>">Reply</button>
+                            <?php if (!empty($c['deleted'])): ?>
+                                <div class="wu-ctext fst-italic text-secondary"><?= $h($c['user']) ?> has deleted their comment</div>
+                            <?php else: ?>
+                                <div class="wu-ctext"><?= $h($c['text']) ?></div>
+                                <button type="button" class="wu-reply" data-user="<?= $h($c['user']) ?>" data-parent="<?= (int)$i ?>">Reply</button>
+                                <?php if ($c['user'] === 'You'): ?>
+                                    <form class="d-inline" method="POST" action="writeupPage.php?id=<?= (int)$eventId ?>&w=<?= (int)$wuId ?>"
+                                        onsubmit="return confirm('Are you sure you want to delete this comment?')">
+                                        <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+                                        <button type="submit" name="delete_comment" value="<?= (int)$i ?>"
+                                            class="btn btn-link text-danger p-0 ms-3 align-baseline text-decoration-none">Delete</button>
+                                    </form>
+                                <?php endif; ?>
+                            <?php endif; ?>
 
-                            <?php foreach ($c['replies'] ?? [] as $r): ?>
+                            <?php foreach ($c['replies'] ?? [] as $j => $r): ?>
                                 <div class="d-flex gap-2 mt-3">
                                     <div class="wu-avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></div>
                                     <div>
                                         <div class="wu-cname"><?= $h($r['user']) ?> <span><?= $h($r['time']) ?></span></div>
-                                        <div class="wu-ctext"><?= $h($r['text']) ?></div>
-                                        <button type="button" class="wu-reply" data-user="<?= $h($r['user']) ?>" data-parent="<?= (int)$i ?>">Reply</button>
+                                        <?php if (!empty($r['deleted'])): ?>
+                                            <div class="wu-ctext fst-italic text-secondary"><?= $h($r['user']) ?> has deleted their comment</div>
+                                        <?php else: ?>
+                                            <div class="wu-ctext"><?= $h($r['text']) ?></div>
+                                            <button type="button" class="wu-reply" data-user="<?= $h($r['user']) ?>" data-parent="<?= (int)$i ?>">Reply</button>
+                                            <?php if ($r['user'] === 'You'): ?>
+                                                <form class="d-inline" method="POST" action="writeupPage.php?id=<?= (int)$eventId ?>&w=<?= (int)$wuId ?>"
+                                                    onsubmit="return confirm('Are you sure you want to delete this comment?')">
+                                                    <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+                                                    <button type="submit" name="delete_comment" value="<?= (int)$i ?>-<?= (int)$j ?>"
+                                                        class="btn btn-link text-danger p-0 ms-3 align-baseline text-decoration-none">Delete</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -202,6 +295,10 @@ $categories = ['All', 'Web', 'Crypto', 'Forensic', 'PWN', 'Reverse'];
         <?php else: ?>
 
             <!-- LIST -->
+            <a class="wu-back d-inline-flex align-items-center gap-2 mb-3" href="dashboardPage.php">
+                <i class="bi bi-chevron-left"></i> Back to dashboard
+            </a>
+
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
                 <div>
                     <h1 class="h3 fw-bold mb-1">Write Ups</h1>
@@ -318,6 +415,20 @@ $categories = ['All', 'Web', 'Crypto', 'Forensic', 'PWN', 'Reverse'];
             sort.addEventListener('change', apply);
             apply();
         })();
+        </script>
+    <?php endif; ?>
+
+    <?php if (isset($detail['content'])): ?>
+        <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+        <script>
+            (function () {
+                const box = document.getElementById('wuContent');
+                if (!window.marked || !window.DOMPurify) return;
+
+                box.innerHTML = DOMPurify.sanitize(marked.parse(box.textContent, { breaks: true }));
+                box.classList.add('is-rendered');
+            })();
         </script>
     <?php endif; ?>
 
